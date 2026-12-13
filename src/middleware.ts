@@ -102,8 +102,14 @@ export async function middleware(request: NextRequest) {
 	)
 
 	if (isProtectedRoute) {
+		const loginUrl = new URL('/auth/login', request.url)
+		const returnTo = `${pathname}${request.nextUrl.search}`
+		if (returnTo && returnTo !== '/') {
+			loginUrl.searchParams.set('next', returnTo)
+		}
+
 		if (!authToken) {
-			return NextResponse.redirect(new URL('/auth/login', request.url))
+			return NextResponse.redirect(loginUrl)
 		}
 
 		try {
@@ -114,7 +120,7 @@ export async function middleware(request: NextRequest) {
 			})
 
 			if (!response.ok) {
-				return NextResponse.redirect(new URL('/auth/login', request.url))
+				return NextResponse.redirect(loginUrl)
 			}
 
 			const hasResourceAccess = await checkResourceAccess(pathname, authToken)
@@ -124,7 +130,7 @@ export async function middleware(request: NextRequest) {
 			}
 		} catch (error) {
 			console.error('Middleware auth check failed:', error)
-			return NextResponse.redirect(new URL('/auth/login', request.url))
+			return NextResponse.redirect(loginUrl)
 		}
 	}
 

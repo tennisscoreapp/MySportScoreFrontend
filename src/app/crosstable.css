@@ -1,0 +1,232 @@
+/* Design-v2 Шахматка (Variant А: Счёт) — one container-query responsive grid. */
+
+.xt {
+	container-type: inline-size;
+	width: 100%;
+}
+
+.xt table {
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+	width: 100%;
+}
+
+.xt th,
+.xt td {
+	padding: 0;
+	border: 1px solid var(--rule);
+	vertical-align: middle;
+}
+
+.xt thead th {
+	font-family: var(--font-sofia-condensed), var(--font-sofia), system-ui,
+		sans-serif;
+	font-weight: 600;
+	font-size: 14px;
+	color: var(--graphite);
+	height: 36px;
+	padding: 0 8px;
+	text-align: center;
+	white-space: nowrap;
+	border-top: 0;
+	background: var(--paper);
+}
+
+.xt thead th.h-name {
+	text-align: left;
+}
+
+.xt .h-place,
+.xt .place {
+	width: 44px;
+	min-width: 44px;
+	text-align: center;
+	border-left: 0;
+}
+
+.xt .name {
+	text-align: left;
+	padding: 0 12px;
+	white-space: nowrap;
+	font-weight: 600;
+	min-width: 168px;
+	color: var(--ink);
+}
+
+.xt td.c {
+	width: 88px;
+	min-width: 88px;
+	height: 56px;
+	text-align: center;
+	position: relative;
+	font-family: var(--font-sofia-condensed), var(--font-sofia), system-ui,
+		sans-serif;
+	line-height: 1.15;
+}
+
+.xt .sc {
+	display: block;
+	font-size: 18px;
+	font-weight: 400;
+	color: var(--graphite);
+}
+
+.xt .win .sc {
+	color: var(--cobalt);
+	font-weight: 700;
+}
+
+.xt .det {
+	display: block;
+	font-size: 12px;
+	color: var(--graphite);
+	margin-top: 2px;
+	white-space: nowrap;
+}
+
+.xt .det sup {
+	font-size: 0.72em;
+	line-height: 0;
+	vertical-align: 0.5em;
+	margin-left: 0.5px;
+}
+
+.xt td.diag {
+	background: linear-gradient(
+			to top right,
+			transparent calc(50% - 0.6px),
+			var(--rule) 50%,
+			transparent calc(50% + 0.6px)
+		),
+		var(--wash);
+}
+
+.xt .dash {
+	color: var(--faint);
+	font-size: 16px;
+}
+
+.xt .plus {
+	display: none;
+	color: var(--cobalt);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.xt.editable td.c {
+	cursor: pointer;
+}
+
+.xt.editable td.empty:hover .dash,
+.xt.editable td.empty:focus-visible .dash {
+	display: none;
+}
+
+.xt.editable td.empty:hover .plus,
+.xt.editable td.empty:focus-visible .plus {
+	display: inline;
+}
+
+.xt td.c:focus-visible {
+	outline: 2px solid var(--cobalt);
+	outline-offset: -2px;
+}
+
+/* Hover crosshair: row + column + mirror cell */
+.xt tr.hl > td:not(.diag),
+.xt td.hl:not(.diag) {
+	background: #f6f7fa;
+}
+
+.xt td.mirror {
+	box-shadow: inset 0 0 0 2px #b9c6ef;
+}
+
+.xt td.c.hot {
+	background: var(--cobalt-wash) !important;
+}
+
+.xt .tot {
+	font-family: var(--font-sofia-condensed), var(--font-sofia), system-ui,
+		sans-serif;
+	font-size: 15px;
+	text-align: center;
+	padding: 0 8px;
+	white-space: nowrap;
+	min-width: 50px;
+	color: var(--ink);
+}
+
+.xt .tot.g,
+.xt .h-tot.g {
+	border-left: 2px solid var(--rule);
+}
+
+.xt .tot.lead {
+	font-weight: 700;
+}
+
+.xt .tot.neg {
+	color: var(--graphite);
+}
+
+.xt .h-c {
+	width: 88px;
+}
+
+.xt .totals-narrow {
+	display: none;
+}
+
+.xt .abbr {
+	display: none;
+}
+
+.xt .scroller {
+	overflow-x: auto;
+}
+
+/* Narrow / phone container: stack compact grid + separate totals table */
+@container (max-width: 719px) {
+	.xt .desktop-tot {
+		display: none;
+	}
+	.xt .totals-narrow {
+		display: block;
+		margin-top: 20px;
+	}
+	.xt .name {
+		min-width: 112px;
+		padding: 0 8px;
+		font-size: 14px;
+	}
+	.xt .h-place,
+	.xt .place {
+		width: 34px;
+		min-width: 34px;
+	}
+	.xt td.c,
+	.xt .h-c {
+		width: 44px;
+		min-width: 44px;
+		height: 44px;
+	}
+	.xt .sc {
+		font-size: 15px;
+	}
+	.xt .det {
+		display: none;
+	}
+	.xt .full {
+		display: none;
+	}
+	.xt .abbr {
+		display: inline;
+	}
+	.xt .tot {
+		min-width: 34px;
+		padding: 0 4px;
+		font-size: 14px;
+	}
+}

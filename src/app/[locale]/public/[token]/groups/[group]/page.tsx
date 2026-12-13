@@ -11,18 +11,16 @@ export default function PublicGroupPage() {
 	if (isError) return <PublicUnavailable />
 
 	return (
-		<div className='lg:p-10'>
-			<GroupClient
-				readOnly
-				groupId={group}
-				tournamentId=''
-				tournamentName={data?.tournament_name ?? ''}
-				groupData={data ? [{ group_data: data.group_data }] : []}
-				isLoading={isLoading}
-				error={null}
-				backHref={`/public/${token}`}
-				settings={data?.group_data.group}
-			/>
-		</div>
+		<GroupClient
+			readOnly
+			groupId={group}
+			tournamentId=''
+			tournamentName={data?.tournament_name ?? ''}
+			groupData={data ? [{ group_data: data.group_data }] : []}
+			isLoading={isLoading}
+			error={null}
+			backHref={`/public/${token}`}
+			settings={data?.group_data.group}
+		/>
 	)
 }

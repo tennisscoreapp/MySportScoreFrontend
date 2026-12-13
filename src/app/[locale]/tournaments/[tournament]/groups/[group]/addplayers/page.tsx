@@ -1,8 +1,7 @@
 'use client'
-import { AddPlayersSkeleton } from '@/components/Skeletons/PageSkeletons'
-
 import ToggledRow from '@/components/AddPlayer/ToggledRow'
-import { Button } from '@/components/ui/button'
+import { CyrillicText, DsButton } from '@/components/ds'
+import { AddPlayersSkeleton } from '@/components/Skeletons/PageSkeletons'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCreatePlayerMutation } from '@/hooks/mutations/useCreatePlayerMutation'
@@ -13,7 +12,8 @@ import {
 	PlayerSendData,
 } from '@/interfaces/playerInterfaces'
 import { useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { Trash2, UserPlus } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useState } from 'react'
@@ -24,8 +24,10 @@ import {
 	useForm,
 } from 'react-hook-form'
 
-function AddPlayers() {
+export default function AddPlayers() {
 	const t = useTranslations('AddPlayers')
+	const tGlobal = useTranslations('Global')
+	const locale = useLocale()
 	const queryClient = useQueryClient()
 	const params = useParams()
 	const groupId = params?.group as string
@@ -44,9 +46,7 @@ function AddPlayers() {
 	})
 
 	const { data: players, isLoading } = useFetchGroupPlayers(groupId)
-
 	const createPlayerMutation = useCreatePlayerMutation(groupId, queryClient)
-
 	const removePlayerMutation = useRemovePlayer(groupId, queryClient)
 
 	const onSubmit: SubmitHandler<NewPlayerFormData> = async data => {
@@ -60,58 +60,78 @@ function AddPlayers() {
 			methods.reset()
 			setShowAddForm(false)
 		} catch {
-			// Keep entered data; the mutation error is rendered below.
+			// Keep entered data; the mutation error is shown above.
 		}
 	}
 
-	const handleRemovePlayer = async (playerId: number) => {
+	const handleRemovePlayer = (playerId: number) => {
 		if (confirm(t('confirm_delete'))) {
 			removePlayerMutation.mutate(playerId)
 		}
 	}
 
-	if (isLoading) {
-		return <AddPlayersSkeleton />
-	}
+	if (isLoading) return <AddPlayersSkeleton />
+
 	return (
-		<div className='max-w-4xl mx-auto p-6'>
-			{(createPlayerMutation.isError || removePlayerMutation.isError) && <p role='alert' className='text-red-600 mb-4'>{t('save_failed')}</p>}
-			<div className='flex justify-between items-center mb-6'>
-				<h1 className='text-2xl font-bold'>
-					{t('title')} ({players?.length || 0})
-				</h1>
-				<button
-					onClick={() => setShowAddForm(!showAddForm)}
-					className='bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded'
+		<div className='mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8'>
+			<Link
+				href={`/tournaments/${tournamentId}/groups/${groupId}`}
+				className='mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-graphite hover:text-ink'
+			>
+				<span aria-hidden>‹</span>
+				<span>{t('buttons.back')}</span>
+			</Link>
+
+			{(createPlayerMutation.isError || removePlayerMutation.isError) && (
+				<p
+					role='alert'
+					className='mb-4 rounded-[6px] border border-red-lead/30 bg-red-lead-wash px-4 py-3 text-[14px] text-red-lead'
 				>
+					{t('save_failed')}
+				</p>
+			)}
+
+			<div className='mb-6 flex flex-wrap items-center justify-between gap-4'>
+				<h1 className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] text-ink sm:text-[34px]'>
+					{t('title')}{' '}
+					<span className='ds-num font-semibold text-graphite'>
+						({players?.length || 0})
+					</span>
+				</h1>
+				<DsButton
+					variant={showAddForm ? 'default' : 'primary'}
+					onClick={() => setShowAddForm(!showAddForm)}
+				>
+					{!showAddForm && <UserPlus className='size-4' />}
 					{showAddForm ? t('buttons.cancel') : t('buttons.add_player')}
-				</button>
+				</DsButton>
 			</div>
 
 			{showAddForm && (
-				<div className='bg-gray-50 p-4 rounded-lg mb-6'>
-					<h2 className='text-lg font-semibold mb-4'>{t('form.title')}</h2>
+				<div className='mb-6 rounded-[10px] border border-rule bg-wash p-5'>
+					<h2 className='ds-cond mb-4 text-[20px] font-bold text-ink'>
+						{t('form.title')}
+					</h2>
 					<FormProvider {...methods}>
-						<form onSubmit={methods.handleSubmit(onSubmit)}>
-							<div className='flex flex-row items-center max-w-fit gap-2 mb-4'>
-								<Label
-									htmlFor='couple_player'
-									className='text-sm font-medium mb-1'
-								>
-									{t('buttons.couple_player')}
-								</Label>
-								<Input
+						<form onSubmit={methods.handleSubmit(onSubmit)} className='space-y-4'>
+							<label
+								htmlFor='couple_player'
+								className='inline-flex cursor-pointer items-center gap-2 text-[14px] font-semibold text-ink'
+							>
+								<input
 									id='couple_player'
 									type='checkbox'
 									{...methods.register('is_couple')}
-									className='w-4 h-4'
+									className='size-4 accent-cobalt'
 								/>
-							</div>
-							<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-								<div>
+								{t('buttons.couple_player')}
+							</label>
+
+							<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+								<div className='space-y-1.5'>
 									<Label
 										htmlFor='first_player'
-										className='block text-sm font-medium mb-1'
+										className='text-[14px] font-semibold'
 									>
 										{t('form.first_player')} *
 									</Label>
@@ -122,23 +142,25 @@ function AddPlayers() {
 											required: t('validation.first_player_required'),
 										}}
 										render={({ field }) => (
-											<Input {...field} id='first_player' type='text' />
+											<Input
+												{...field}
+												id='first_player'
+												type='text'
+												className='bg-paper'
+											/>
 										)}
 									/>
-
 									{methods.formState.errors.player_name && (
-										<p className='text-red-500 text-sm mt-1'>
+										<p className='text-[13px] text-red-lead'>
 											{methods.formState.errors.player_name.message}
 										</p>
 									)}
 								</div>
+
 								<ToggledRow t={t} />
 
-								<div>
-									<Label
-										htmlFor='email'
-										className='block text-sm font-medium mb-1'
-									>
+								<div className='space-y-1.5'>
+									<Label htmlFor='email' className='text-[14px] font-semibold'>
 										{t('form.email')}
 									</Label>
 									<Controller
@@ -151,20 +173,23 @@ function AddPlayers() {
 											},
 										}}
 										render={({ field }) => (
-											<Input {...field} id='email' type='email' />
+											<Input
+												{...field}
+												id='email'
+												type='email'
+												className='bg-paper'
+											/>
 										)}
 									/>
 									{methods.formState.errors.email && (
-										<p className='text-red-500 text-sm mt-1'>
+										<p className='text-[13px] text-red-lead'>
 											{methods.formState.errors.email.message}
 										</p>
 									)}
 								</div>
-								<div>
-									<Label
-										htmlFor='phone'
-										className='block text-sm font-medium mb-1'
-									>
+
+								<div className='space-y-1.5'>
+									<Label htmlFor='phone' className='text-[14px] font-semibold'>
 										{t('form.phone')}
 									</Label>
 									<Controller
@@ -176,68 +201,73 @@ function AddPlayers() {
 												id='phone'
 												type='tel'
 												placeholder='+373 XXX XXX XXX'
+												className='bg-paper'
 											/>
 										)}
 									/>
 								</div>
-								<div className='md:col-span-2 flex gap-2'>
-									<Button
-										type='submit'
-										variant='green'
-										disabled={createPlayerMutation.isPending}
-									>
-										{createPlayerMutation.isPending
-											? t('Global.loading')
-											: t('buttons.add')}
-									</Button>
-								</div>
+							</div>
+
+							<div className='flex gap-2 pt-2'>
+								<DsButton
+									type='submit'
+									variant='primary'
+									disabled={createPlayerMutation.isPending}
+								>
+									{createPlayerMutation.isPending
+										? tGlobal('loading')
+										: t('buttons.add')}
+								</DsButton>
 							</div>
 						</form>
 					</FormProvider>
 				</div>
 			)}
 
-			<div className='bg-white rounded-lg shadow'>
-				{!players || players.length === 0 ? (
-					<div className='p-8 text-center text-gray-500'>{t('no_players')}</div>
-				) : (
-					<ul className='divide-y divide-gray-200'>
-						{players.map(player => (
+			{!players || players.length === 0 ? (
+				<p className='border-y border-rule py-8 text-[15px] text-graphite'>
+					{t('no_players')}
+				</p>
+			) : (
+				<ul className='divide-y divide-rule border-y border-rule'>
+					{players.map((player, idx) => {
+						const name = `${player.first_name} ${player.last_name}`.trim()
+						return (
 							<li
 								key={player.id}
-								className='p-4 flex items-center justify-between hover:bg-gray-50'
+								className='flex items-center justify-between gap-4 py-3'
 							>
-								<div className='flex items-center space-x-3'>
-									<div className='font-medium text-gray-900'>
-										<div>{player.first_name}</div>
-										<div>{player.last_name}</div>
+								<div className='flex min-w-0 items-center gap-3'>
+									<span className='ds-cond ds-num w-6 text-center text-[14px] text-graphite'>
+										{idx + 1}
+									</span>
+									<div className='min-w-0'>
+										<div className='truncate font-semibold text-ink'>
+											<CyrillicText text={name} pageLocale={locale} />
+										</div>
+										{(player.email || player.phone) && (
+											<div className='truncate text-[13px] text-graphite'>
+												{[player.email, player.phone]
+													.filter(Boolean)
+													.join(' · ')}
+											</div>
+										)}
 									</div>
-									{player.email && (
-										<div className='text-sm text-gray-500'>{player.email}</div>
-									)}
-									{player.phone && (
-										<div className='text-sm text-gray-500'>{player.phone}</div>
-									)}
 								</div>
-								<Button
+								<DsButton
+									variant='danger'
 									onClick={() => handleRemovePlayer(player.id)}
-									variant='redDelete'
 									title={t('delete_player')}
+									aria-label={`${t('delete_player')} ${name}`}
+									className='size-9 px-0'
 								>
-									×
-								</Button>
+									<Trash2 className='size-4' />
+								</DsButton>
 							</li>
-						))}
-					</ul>
-				)}
-			</div>
-			<div className='flex flex-row gap-4 mt-10'>
-				<Link href={`/tournaments/${tournamentId}/groups/${groupId}/`}>
-					<Button>{t('buttons.back')}</Button>
-				</Link>
-			</div>
+						)
+					})}
+				</ul>
+			)}
 		</div>
 	)
 }
-
-export default AddPlayers

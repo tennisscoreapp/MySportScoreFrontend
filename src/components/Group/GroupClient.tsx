@@ -1,34 +1,25 @@
 'use client'
-import { GroupSkeleton } from '@/components/Skeletons/PageSkeletons'
+import { CyrillicText, DsButton, DsTabs } from '@/components/ds'
 import CopyLinkButton from '@/components/Public/CopyLinkButton'
-import { Button } from '@/components/ui/button'
+import { GroupSkeleton } from '@/components/Skeletons/PageSkeletons'
+import { Input } from '@/components/ui/input'
 import { clampPlaces } from '@/hooks/useGroupSettings'
-import {
-	GroupResponse,
-	GroupSettings,
-	Player,
-} from '@/interfaces/groupInterfaces'
-import { calculatePlayerStats, sortPlayers } from '@/utils/sortGroupTable'
+import { GroupResponse, GroupSettings } from '@/interfaces/groupInterfaces'
 import { Label } from '@radix-ui/react-label'
 import { UseMutationResult } from '@tanstack/react-query'
-import { Printer } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { Plus, Printer, UserPlus } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
-import { DataTable } from '../ui/data-table'
-import { Input } from '../ui/input'
+import { useRef, useState } from 'react'
 import ColorPickerDialog from './ColorPickerDialog'
-import { createColumns } from './columns'
+import CrosstableA from './CrosstableA'
 import DriveExportButton from './DriveExportButton'
-import GroupPagination from './GroupPagination'
+import GroupExportSheet from './GroupExportSheet'
+import GroupMatchesTab from './GroupMatchesTab'
+import GroupPlayersTab from './GroupPlayersTab'
 import { handleDownloadPDFUtil } from './handleDownloadPDF'
-import MatchHistory from './MatchHistory'
-import SwissSystemTable from './SwissSystemTable'
 
-export enum TableView {
-	SWISS_SYSTEM = 'swiss_system',
-	GROUP_TABLE = 'group_table',
-}
+type GroupTab = 'crosstable' | 'matches' | 'players'
 
 const DEFAULT_SETTINGS: GroupSettings = {
 	is_public: false,
@@ -38,8 +29,7 @@ const DEFAULT_SETTINGS: GroupSettings = {
 	secondary_winners: 0,
 }
 
-// readOnly renders the public standings page: no editing, settings or export
-function GroupClient({
+export default function GroupClient({
 	groupData,
 	isLoading,
 	error,
@@ -63,323 +53,282 @@ function GroupClient({
 	backHref: string
 	readOnly?: boolean
 	settings?: GroupSettings
-	onSettingsChange?: (patch: Partial<GroupSettings>, immediate?: boolean) => void
+	onSettingsChange?: (
+		patch: Partial<GroupSettings>,
+		immediate?: boolean
+	) => void
 	publicGroupPath?: string
 }) {
 	const t = useTranslations('TournamentGroup')
-	const [exportView, setExportView] = useState(false)
-	const [swissView, setSwissView] = useState<TableView>(() => {
-		if (typeof window === 'undefined') return TableView.SWISS_SYSTEM
-		const storedValue = window.localStorage.getItem(
-			'swissView'
-		) as TableView | null
-		return storedValue === TableView.SWISS_SYSTEM ||
-			storedValue === TableView.GROUP_TABLE
-			? storedValue
-			: TableView.SWISS_SYSTEM
-	})
-	const [page, setPage] = useState(1)
-	// colors being tried in the color dialogs; shown on the page, not saved
+	const tGlobal = useTranslations('Global')
+	const locale = useLocale()
+	const [activeTab, setActiveTab] = useState<GroupTab>('crosstable')
 	const [primaryPreview, setPrimaryPreview] = useState<string | null>(null)
 	const [secondaryPreview, setSecondaryPreview] = useState<string | null>(null)
-
-	const {
-		primary_winners: numberOfWinners,
-		secondary_winners: numberOfSecondaryWinners,
-	} = settings
-	const tournamentColor = primaryPreview ?? settings.primary_color
-	const secondaryTournamentColor = secondaryPreview ?? settings.secondary_color
-	const canEdit = !readOnly && onSettingsChange !== undefined
-	const changeSettings = onSettingsChange ?? (() => {})
-	const [pageSize, setPageSize] = useState<number>(() => {
-		if (typeof window === 'undefined') return 6
-		const storedValue = Number(window.localStorage.getItem('pageSize'))
-		return Number.isFinite(storedValue) && storedValue > 0 ? storedValue : 6
-	})
 	const pdfRef = useRef<HTMLDivElement>(null)
 
-	const firstGroupMatchesLength =
-		groupData?.[0]?.group_data?.matches?.length || 0
-	const totalPages = Math.max(1, Math.ceil(firstGroupMatchesLength / pageSize))
+	const primaryColor = primaryPreview ?? settings.primary_color
+	const secondaryColor = secondaryPreview ?? settings.secondary_color
+	const canEdit = !readOnly && onSettingsChange !== undefined
+	const changeSettings = onSettingsChange ?? (() => {})
 
-	const selectOptions = [3, 6, 9, 12]
-
-	useEffect(() => {
-		if (typeof window !== 'undefined') {
-			window.localStorage.setItem('pageSize', String(pageSize))
-			window.localStorage.setItem('swissView', swissView)
-		}
-	}, [pageSize, swissView])
-
-	useEffect(() => {
-		if (page > totalPages) setPage(totalPages)
-	}, [totalPages, page])
+	const groupEntry = groupData?.[0]?.group_data
+	const groupName = groupEntry?.group.name ?? ''
+	const players = groupEntry?.players ?? []
+	const matches = groupEntry?.matches ?? []
 
 	const handleDownloadPDF = async () => {
-		const inputData = pdfRef.current
-		if (inputData) {
-			handleDownloadPDFUtil(
-				inputData,
-				groupData?.[0]?.group_data?.group.name || 'No_Name'
-			)
+		if (pdfRef.current) {
+			await handleDownloadPDFUtil(pdfRef.current, groupName || 'Group')
 		}
 	}
 
 	if (isLoading) return <GroupSkeleton readOnly={readOnly} />
-	if (error) return <div className='p-6'>{t('error_loading')}</div>
-	if (!groupData) return <div className='p-6'>{t('no_data')}</div>
+	if (error) return <div className='mx-auto max-w-[1280px] p-6'>{t('error_loading')}</div>
+	if (!groupEntry) return <div className='mx-auto max-w-[1280px] p-6'>{t('no_data')}</div>
+
+	const headingColor =
+		primaryColor && primaryColor.toLowerCase() !== '#ffffff'
+			? primaryColor
+			: undefined
 
 	return (
-		<div>
-			<div>
-				{groupData?.map((group: GroupResponse) => {
-					const groupPlayersData =
-						sortPlayers(
-							group.group_data?.players,
-							group.group_data?.matches,
-							group.group_data?.standings
-						)?.map((player: Player, index: number) => {
-							const stats = group.group_data?.standings?.find(row => row.player_id === player.id) ?? calculatePlayerStats(
-								player?.id,
-								group.group_data?.matches
-							)
-							return {
-								index: index + 1,
-								player_name: player.first_name,
-								player_last_name: player.last_name,
-								matches_played: stats.matchesPlayed,
-								matches_won: stats.matchesWon,
-								sets_played: `${stats.setsWon} - ${stats.setsLost}`,
-								sets_difference: stats.setsDifference,
-								games_played: `${stats.gamesWon} - ${stats.gamesLost}`,
-								games_difference: stats.gamesDifference,
-							}
-						}) || []
-
-					return (
-						<div
-							key={`${group.group_data.group.tournament_id}:${group.group_data.group.name}`}
-							className='flex flex-col gap-10 p-10'
-							ref={pdfRef}
+		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
+			<nav
+				aria-label='Breadcrumb'
+				className='mb-3 flex items-center gap-2 text-[14px] text-graphite'
+			>
+				{!readOnly && (
+					<>
+						<Link
+							href='/tournaments'
+							className='hidden hover:text-ink sm:inline'
 						>
-							<div className='text-2xl font-bold text-center'>
-								{tournamentName}
-							</div>
-							<div
-								className='text-2xl font-bold text-center'
-								style={{ color: tournamentColor }}
-							>
-								{group.group_data.group.name}
-							</div>
-							<div className='overflow-x-auto'>
-								{swissView === TableView.SWISS_SYSTEM ? (
-									<SwissSystemTable
-										players={group.group_data?.players || []}
-										matches={group.group_data?.matches || []}
-										standings={group.group_data?.standings}
-										tournamentColor={tournamentColor}
-										numberOfWinners={numberOfWinners}
-										secondaryTournamentColor={secondaryTournamentColor}
-										numberOfSecondaryWinners={numberOfSecondaryWinners}
-									/>
-								) : (
-									<DataTable
-										columns={createColumns(
-											t,
-											numberOfWinners,
-											tournamentColor,
-											numberOfSecondaryWinners,
-											secondaryTournamentColor
-										)}
-										data={groupPlayersData}
-										emptyMessage={t('group_table.no_data')}
-									/>
-								)}
-							</div>
-							{(() => {
-								const matches = group?.group_data?.matches || []
-								const sortedMatches = [...matches].sort(
-									(a, b) =>
-										new Date(a.match_date).getTime() -
-										new Date(b.match_date).getTime()
-								)
-								const start = (page - 1) * pageSize
-								const end = start + pageSize
-								const pageMatches = sortedMatches.slice(start, end)
-
-								return (
-									swissView !== TableView.SWISS_SYSTEM && (
-										<MatchHistory
-											exportView={exportView}
-											readOnly={readOnly}
-											matches={pageMatches}
-											tournamentId={tournamentId}
-											groupId={groupId}
-											onDeleteMatch={deleteMatchMutation}
-										/>
-									)
-								)
-							})()}
-						</div>
-					)
-				})}
-			</div>
-			<div className='no-print mt-10 pl-10 pr-10'>
-				{swissView !== TableView.SWISS_SYSTEM && (
-					<GroupPagination
-						pageSize={pageSize}
-						setPageSize={setPageSize}
-						page={page}
-						setPage={setPage}
-						totalPages={totalPages}
-						selectOptions={selectOptions}
-					/>
-				)}
-
-				<div className='flex gap-4 flex-col lg:flex-row lg:gap-0 mt-10 justify-between'>
-					<div className='flex flex-col lg:flex-row gap-4'>
-						{!readOnly && (
-							<>
-								<Link
-									href={`/tournaments/${tournamentId}/groups/${groupId}/addmatch`}
-								>
-									<Button>{t('buttons.add_match')}</Button>
-								</Link>
-								<Link
-									href={`/tournaments/${tournamentId}/groups/${groupId}/addplayers`}
-								>
-									<Button>{t('buttons.add_players')}</Button>
-								</Link>
-							</>
-						)}
-					</div>
-					<div className='flex flex-col lg:flex-row gap-4'>
-						<Button
-							onClick={() =>
-								setSwissView(
-									swissView === TableView.SWISS_SYSTEM
-										? TableView.GROUP_TABLE
-										: TableView.SWISS_SYSTEM
-								)
-							}
-						>
-							{swissView === TableView.SWISS_SYSTEM
-								? t('buttons.toggle_group_table_view')
-								: t('buttons.toggle_swiss_view')}
-						</Button>
-						{!readOnly && swissView !== TableView.SWISS_SYSTEM && (
-							<Button onClick={() => setExportView(!exportView)}>
-								{t('buttons.toggle_export_view')}
-							</Button>
-						)}
-						<Link href={backHref}>
-							<Button>{t('buttons.back')}</Button>
+							{tGlobal('navbar.tournaments')}
 						</Link>
-					</div>
-				</div>
-				{canEdit && (
-					<div className='mt-10 flex flex-col gap-3 rounded-lg border p-4'>
-						<label className='flex items-center gap-3 font-medium cursor-pointer'>
-							<input
-								type='checkbox'
-								className='h-4 w-4 cursor-pointer'
-								checked={settings.is_public}
-								onChange={e =>
-									changeSettings({ is_public: e.target.checked }, true)
-								}
-							/>
-							{t('public_access.label')}
-						</label>
-						<p className='text-sm text-muted-foreground'>
-							{settings.is_public
-								? t('public_access.enabled_hint')
-								: t('public_access.disabled_hint')}
-						</p>
-						{settings.is_public && publicGroupPath && (
-							<div>
-								<CopyLinkButton
-									path={publicGroupPath}
-									label={t('public_access.copy_link')}
-								/>
-							</div>
-						)}
-					</div>
+						<span aria-hidden className='hidden sm:inline'>
+							/
+						</span>
+					</>
 				)}
-				{canEdit && (
-				<div className='flex flex-wrap items-start justify-center gap-6 mt-10'>
-					<div className='flex flex-col items-center gap-3 mt-4 self-center'>
-						<Button
-							onClick={handleDownloadPDF}
-							variant='secondary'
-							className='hover:bg-red-500 hover:text-white'
+				<Link href={backHref} className='hover:text-ink'>
+					<span aria-hidden className='mr-1 sm:hidden'>
+						‹
+					</span>
+					<CyrillicText text={tournamentName} pageLocale={locale} />
+				</Link>
+				<span aria-hidden className='hidden sm:inline'>
+					/
+				</span>
+				<span className='hidden font-semibold text-ink sm:inline'>
+					<CyrillicText text={groupName} pageLocale={locale} />
+				</span>
+			</nav>
+
+			<div className='mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
+				<h1
+					className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] tracking-[-0.01em] text-ink sm:text-[36px]'
+					style={headingColor ? { color: headingColor } : undefined}
+				>
+					<CyrillicText text={groupName} pageLocale={locale} />
+				</h1>
+
+				{!readOnly && (
+					<div className='flex flex-wrap items-center gap-2'>
+						<Link
+							href={`/tournaments/${tournamentId}/groups/${groupId}/addmatch`}
 						>
-							<Printer />
+							<DsButton variant='primary'>
+								<Plus className='size-4' />
+								{t('buttons.add_match')}
+							</DsButton>
+						</Link>
+						<Link
+							href={`/tournaments/${tournamentId}/groups/${groupId}/addplayers`}
+						>
+							<DsButton>
+								<UserPlus className='size-4' />
+								{t('buttons.add_players')}
+							</DsButton>
+						</Link>
+						<DsButton onClick={handleDownloadPDF}>
+							<Printer className='size-4' />
 							{t('buttons.export_pdf')}
-						</Button>
+						</DsButton>
 						<DriveExportButton
 							groupId={groupId}
 							tournamentId={tournamentId}
 							getExportRoot={() => pdfRef.current}
 						/>
 					</div>
-
-					<div className='flex w-72 flex-col gap-4'>
-						<ColorPickerDialog
-							id='primary-color'
-							label={t('buttons.primary_color_label')}
-							buttonLabel={t('buttons.change_primary_color')}
-							color={settings.primary_color}
-							onPreview={setPrimaryPreview}
-							onSave={color => changeSettings({ primary_color: color }, true)}
-						/>
-						<div className='w-full'>
-							<Label htmlFor='number-of-winners'>
-								{t('buttons.number_of_winners')}
-							</Label>
-							<Input
-								id='number-of-winners'
-								type='number'
-								placeholder={t('buttons.number_of_winners')}
-								value={numberOfWinners}
-								onChange={e =>
-									changeSettings({
-										primary_winners: clampPlaces(Number(e.target.value)),
-									})
-								}
-							/>
-						</div>
-					</div>
-
-					<div className='flex w-72 flex-col gap-4'>
-						<ColorPickerDialog
-							id='secondary-color'
-							label={t('buttons.secondary_color_label')}
-							buttonLabel={t('buttons.change_secondary_color')}
-							color={settings.secondary_color}
-							onPreview={setSecondaryPreview}
-							onSave={color => changeSettings({ secondary_color: color }, true)}
-						/>
-						<div className='w-full'>
-							<Label htmlFor='number-of-secondary-winners'>
-								{t('buttons.number_of_secondary_winners')}
-							</Label>
-							<Input
-								id='number-of-secondary-winners'
-								type='number'
-								placeholder={t('buttons.number_of_secondary_winners')}
-								value={numberOfSecondaryWinners}
-								onChange={e =>
-									changeSettings({
-										secondary_winners: clampPlaces(Number(e.target.value)),
-									})
-								}
-							/>
-						</div>
-					</div>
-				</div>
 				)}
 			</div>
+
+			<DsTabs<GroupTab>
+				ariaLabel={t('tabs.label')}
+				value={activeTab}
+				onChange={setActiveTab}
+				className='mb-6'
+				items={[
+					{ value: 'crosstable', label: t('tabs.crosstable') },
+					{
+						value: 'matches',
+						label: t('tabs.matches'),
+						count: matches.length,
+					},
+					{
+						value: 'players',
+						label: t('tabs.players'),
+						count: players.length,
+					},
+				]}
+			/>
+
+			{activeTab === 'crosstable' && (
+				<CrosstableA
+					players={players}
+					matches={matches}
+					standings={groupEntry.standings}
+					tournamentId={tournamentId}
+					groupId={groupId}
+					readOnly={readOnly}
+					primaryColor={primaryColor}
+					primaryWinners={settings.primary_winners}
+					secondaryColor={secondaryColor}
+					secondaryWinners={settings.secondary_winners}
+				/>
+			)}
+
+			{activeTab === 'matches' && (
+				<GroupMatchesTab
+					matches={matches}
+					tournamentId={tournamentId}
+					groupId={groupId}
+					readOnly={readOnly}
+					onDeleteMatch={deleteMatchMutation}
+				/>
+			)}
+
+			{activeTab === 'players' && (
+				<GroupPlayersTab
+					players={players}
+					tournamentId={tournamentId}
+					groupId={groupId}
+					readOnly={readOnly}
+				/>
+			)}
+
+			{canEdit && (
+				<section className='no-print mt-12 border-t border-rule pt-8'>
+					<h2 className='ds-cond mb-1 text-[21px] font-bold text-ink'>
+						{t('settings_panel.title')}
+					</h2>
+					<p className='mb-6 text-[14px] text-graphite'>
+						{t('settings_panel.description')}
+					</p>
+
+					<div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
+						<div className='space-y-3'>
+							<label className='flex cursor-pointer items-center gap-3 font-semibold text-ink'>
+								<input
+									type='checkbox'
+									className='size-4 cursor-pointer accent-cobalt'
+									checked={settings.is_public}
+									onChange={e =>
+										changeSettings({ is_public: e.target.checked }, true)
+									}
+								/>
+								{t('public_access.label')}
+							</label>
+							<p className='text-[14px] text-graphite'>
+								{settings.is_public
+									? t('public_access.enabled_hint')
+									: t('public_access.disabled_hint')}
+							</p>
+							{settings.is_public && publicGroupPath && (
+								<div>
+									<CopyLinkButton
+										path={publicGroupPath}
+										label={t('public_access.copy_link')}
+									/>
+								</div>
+							)}
+						</div>
+
+						<div className='space-y-4'>
+							<ColorPickerDialog
+								id='primary-color'
+								label={t('buttons.primary_color_label')}
+								buttonLabel={t('buttons.change_primary_color')}
+								color={settings.primary_color}
+								onPreview={setPrimaryPreview}
+								onSave={color => changeSettings({ primary_color: color }, true)}
+							/>
+							<div className='space-y-1.5'>
+								<Label htmlFor='number-of-winners' className='text-[14px] font-semibold'>
+									{t('buttons.number_of_winners')}
+								</Label>
+								<Input
+									id='number-of-winners'
+									type='number'
+									min={0}
+									value={settings.primary_winners}
+									onChange={e =>
+										changeSettings({
+											primary_winners: clampPlaces(Number(e.target.value)),
+										})
+									}
+								/>
+							</div>
+						</div>
+
+						<div className='space-y-4'>
+							<ColorPickerDialog
+								id='secondary-color'
+								label={t('buttons.secondary_color_label')}
+								buttonLabel={t('buttons.change_secondary_color')}
+								color={settings.secondary_color}
+								onPreview={setSecondaryPreview}
+								onSave={color =>
+									changeSettings({ secondary_color: color }, true)
+								}
+							/>
+							<div className='space-y-1.5'>
+								<Label
+									htmlFor='number-of-secondary-winners'
+									className='text-[14px] font-semibold'
+								>
+									{t('buttons.number_of_secondary_winners')}
+								</Label>
+								<Input
+									id='number-of-secondary-winners'
+									type='number'
+									min={0}
+									value={settings.secondary_winners}
+									onChange={e =>
+										changeSettings({
+											secondary_winners: clampPlaces(Number(e.target.value)),
+										})
+									}
+								/>
+							</div>
+						</div>
+					</div>
+				</section>
+			)}
+
+			{!readOnly && (
+				<GroupExportSheet
+					exportRef={pdfRef}
+					tournamentName={tournamentName}
+					groupData={groupEntry}
+					settings={{
+						...settings,
+						primary_color: primaryColor,
+						secondary_color: secondaryColor,
+					}}
+				/>
+			)}
 		</div>
 	)
 }
-export default GroupClient

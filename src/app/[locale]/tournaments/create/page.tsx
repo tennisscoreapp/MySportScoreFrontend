@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
+import { DsButton } from '@/components/ds'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCreateTournamentMutation } from '@/hooks/mutations/useCreateTournamentMutation'
@@ -40,7 +40,6 @@ export default function CreateTournament() {
 	})
 
 	const startDate = watch('start_date')
-
 	const mutation = useCreateTournamentMutation(router)
 
 	const onSubmit = (data: TournamentForm) => {
@@ -54,24 +53,42 @@ export default function CreateTournament() {
 	}
 
 	return (
-		<div className='max-w-md mx-auto mt-8 p-6 bg-white rounded-lg shadow-md '>
-			<h1 className='text-2xl font-bold mb-6'>{t('create_tournament')}</h1>
+		<div className='mx-auto max-w-lg px-4 py-6 sm:px-6 sm:py-8'>
+			<Link
+				href='/tournaments'
+				className='mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-graphite hover:text-ink'
+			>
+				<span aria-hidden>‹</span>
+				<span>{t('title')}</span>
+			</Link>
 
-			<form onSubmit={handleSubmit(onSubmit)} className='space-y-4'>
-				<div className='space-y-2'>
-					<Label htmlFor='scoring_mode'>{t('scoring_format')}</Label>
-					<select id='scoring_mode' {...register('scoring_mode')} className='w-full h-9 px-3 border border-input rounded-md bg-background'>
+			<h1 className='ds-cond mb-6 text-[28px] font-extrabold leading-[1.1] text-ink sm:text-[34px]'>
+				{t('create_tournament')}
+			</h1>
+
+			<form onSubmit={handleSubmit(onSubmit)} className='space-y-5'>
+				<div className='space-y-1.5'>
+					<Label htmlFor='scoring_mode' className='text-[14px] font-semibold'>
+						{t('scoring_format')}
+					</Label>
+					<select
+						id='scoring_mode'
+						{...register('scoring_mode')}
+						className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
+					>
 						<option value='tennis'>{t('format_tennis')}</option>
 						<option value='legacy'>{t('format_legacy')}</option>
 					</select>
 				</div>
-				<div>
-					<Label htmlFor='name' className='mb-2'>
+
+				<div className='space-y-1.5'>
+					<Label htmlFor='name' className='text-[14px] font-semibold'>
 						{t('create_tournament_form.name')}
 					</Label>
 					<Input
 						id='name'
 						type='text'
+						className={errors.name ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'}
 						{...register('name', {
 							required: t('create_tournament_form.validation.name_required'),
 							minLength: {
@@ -79,20 +96,21 @@ export default function CreateTournament() {
 								message: t('create_tournament_form.validation.name_min_length'),
 							},
 						})}
-						className={errors.name ? 'border-red-500' : ''}
 					/>
 					{errors.name && (
-						<p className='text-red-500 text-sm mt-1'>{errors.name.message}</p>
+						<p className='text-[13px] text-red-lead'>{errors.name.message}</p>
 					)}
 				</div>
 
-				<div>
-					<Label htmlFor='year' className='mb-2'>
+				<div className='space-y-1.5'>
+					<Label htmlFor='year' className='text-[14px] font-semibold'>
 						{t('create_tournament_form.year')}
 					</Label>
 					<Input
 						id='year'
 						type='number'
+						min={currentYear}
+						className={errors.year ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'}
 						{...register('year', {
 							required: t('create_tournament_form.validation.year_required'),
 							min: {
@@ -105,85 +123,87 @@ export default function CreateTournament() {
 							},
 							valueAsNumber: true,
 						})}
-						min={currentYear}
-						className={errors.year ? 'border-red-500' : ''}
 					/>
 					{errors.year && (
-						<p className='text-red-500 text-sm mt-1'>{errors.year.message}</p>
+						<p className='text-[13px] text-red-lead'>{errors.year.message}</p>
 					)}
 				</div>
 
-				<div>
-					<Label htmlFor='start_date' className='mb-2'>
-						{t('create_tournament_form.start_date')}
-					</Label>
-					<Input
-						id='start_date'
-						type='date'
-						{...register('start_date', {
-							required: t(
-								'create_tournament_form.validation.start_date_required'
-							),
-						})}
-						className={errors.start_date ? 'border-red-500' : ''}
-					/>
-					{errors.start_date && (
-						<p className='text-red-500 text-sm mt-1'>
-							{errors.start_date.message}
-						</p>
-					)}
+				<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+					<div className='space-y-1.5'>
+						<Label htmlFor='start_date' className='text-[14px] font-semibold'>
+							{t('create_tournament_form.start_date')}
+						</Label>
+						<Input
+							id='start_date'
+							type='date'
+							className={
+								errors.start_date ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
+							}
+							{...register('start_date', {
+								required: t(
+									'create_tournament_form.validation.start_date_required'
+								),
+							})}
+						/>
+						{errors.start_date && (
+							<p className='text-[13px] text-red-lead'>
+								{errors.start_date.message}
+							</p>
+						)}
+					</div>
+
+					<div className='space-y-1.5'>
+						<Label htmlFor='end_date' className='text-[14px] font-semibold'>
+							{t('create_tournament_form.end_date')}
+						</Label>
+						<Input
+							id='end_date'
+							type='date'
+							className={
+								errors.end_date ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
+							}
+							{...register('end_date', {
+								required: t(
+									'create_tournament_form.validation.end_date_required'
+								),
+								validate: value => {
+									if (startDate && value < startDate) {
+										return t(
+											'create_tournament_form.validation.end_date_after_start_date'
+										)
+									}
+									return true
+								},
+							})}
+						/>
+						{errors.end_date && (
+							<p className='text-[13px] text-red-lead'>
+								{errors.end_date.message}
+							</p>
+						)}
+					</div>
 				</div>
 
-				<div>
-					<Label htmlFor='end_date' className='mb-2'>
-						{t('create_tournament_form.end_date')}
-					</Label>
-					<Input
-						id='end_date'
-						type='date'
-						{...register('end_date', {
-							required: t(
-								'create_tournament_form.validation.end_date_required'
-							),
-							validate: value => {
-								if (startDate && value < startDate) {
-									return t(
-										'create_tournament_form.validation.end_date_after_start_date'
-									)
-								}
-								return true
-							},
-						})}
-						className={errors.end_date ? 'border-red-500' : ''}
-					/>
-					{errors.end_date && (
-						<p className='text-red-500 text-sm mt-1'>
-							{errors.end_date.message}
-						</p>
-					)}
-				</div>
-
-				<div className='flex gap-4 pt-4'>
-					<Button
+				<div className='flex items-center gap-3 border-t border-rule pt-5'>
+					<DsButton
 						type='submit'
+						variant='primary'
 						disabled={mutation.isPending || isSubmitting}
 						className='flex-1'
 					>
 						{mutation.isPending
 							? t('create_tournament_form.validation.creating')
 							: t('create_tournament_form.create')}
-					</Button>
-
-					<Link href='/tournaments' className='flex-1'>
-						<Button type='button' variant='outline' className='w-full'>
-							{t('create_tournament_form.validation.cancel')}
-						</Button>
+					</DsButton>
+					<Link href='/tournaments'>
+						<DsButton>{t('create_tournament_form.validation.cancel')}</DsButton>
 					</Link>
 				</div>
 			</form>
 
 			{mutation.isError && (
-				<p className='text-red-500 text-sm mt-4'>
+				<p role='alert' className='mt-4 text-[14px] text-red-lead'>
 					{t('create_tournament_form.validation.error')}
 				</p>
 			)}

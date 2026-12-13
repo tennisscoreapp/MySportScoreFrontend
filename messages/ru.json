@@ -101,6 +101,18 @@
 		"tournament_start_date": "Дата начала",
 		"tournament_end_date": "Дата окончания",
 		"copy_public_link": "Скопировать публичную ссылку",
+		"create_group_form": {
+			"title": "Создать группу",
+			"name_label": "Название группы",
+			"name_required": "Название группы обязательно",
+			"name_min_length": "Название должно содержать минимум 2 символа",
+			"creating": "Создание...",
+			"submit": "Создать группу",
+			"cancel": "Отмена",
+			"error": "Произошла ошибка при создании группы. Попробуйте ещё раз."
+		},
+		"settings_button": "Настройки",
+		"sport_tennis": "Теннис",
 		"drive": {
 			"title": "Google Диск",
 			"description": "PDF групп загружаются в эту папку. Повторный экспорт группы заменяет её файл, поэтому ссылка не меняется.",
@@ -150,6 +162,33 @@
 				"winner": "Победитель",
 				"draw": "Ничья"
 			}
+		},
+		"tabs": {
+			"label": "Разделы группы",
+			"crosstable": "Шахматка",
+			"matches": "Матчи",
+			"players": "Игроки"
+		},
+		"table_headers": {
+			"place": "№",
+			"player": "Игрок",
+			"played": "Матчи",
+			"played_short": "И",
+			"won": "Победы",
+			"won_short": "В",
+			"sets": "Сеты",
+			"games": "Геймы",
+			"diff": "±"
+		},
+		"zone_legend_primary": "Места 1–{count} выходят дальше",
+		"zone_legend_secondary": "Места {from}–{to} — вторая зона",
+		"settings_panel": {
+			"title": "Настройки группы",
+			"description": "Публичный доступ и подсветка призовых мест.",
+			"export_menu": "Экспорт",
+			"no_matches": "Матчей пока нет.",
+			"no_players": "В группе пока нет игроков.",
+			"click_to_enter": "Нажмите на ячейку, чтобы внести или изменить счёт."
 		},
 		"buttons": {
 			"add_match": "Добавить матч",
@@ -238,6 +277,33 @@
 			"games_count_required": "Количество игр обязательно",
 			"games_count_min": "Игр должно быть 0 или больше"
 		},
+		"tabs": {
+			"label": "Разделы группы",
+			"crosstable": "Шахматка",
+			"matches": "Матчи",
+			"players": "Игроки"
+		},
+		"table_headers": {
+			"place": "№",
+			"player": "Игрок",
+			"played": "Матчи",
+			"played_short": "И",
+			"won": "Победы",
+			"won_short": "В",
+			"sets": "Сеты",
+			"games": "Геймы",
+			"diff": "±"
+		},
+		"zone_legend_primary": "Места 1–{count} выходят дальше",
+		"zone_legend_secondary": "Места {from}–{to} — вторая зона",
+		"settings_panel": {
+			"title": "Настройки группы",
+			"description": "Публичный доступ и подсветка призовых мест.",
+			"export_menu": "Экспорт",
+			"no_matches": "Матчей пока нет.",
+			"no_players": "В группе пока нет игроков.",
+			"click_to_enter": "Нажмите на ячейку, чтобы внести или изменить счёт."
+		},
 		"buttons": {
 			"create_match": "Создать матч",
 			"cancel": "Отмена",
@@ -251,6 +317,33 @@
 		"no_players": "В этой группе пока нет игроков",
 		"confirm_delete": "Вы уверены, что хотите удалить этого игрока?",
 		"delete_player": "Удалить игрока",
+		"tabs": {
+			"label": "Разделы группы",
+			"crosstable": "Шахматка",
+			"matches": "Матчи",
+			"players": "Игроки"
+		},
+		"table_headers": {
+			"place": "№",
+			"player": "Игрок",
+			"played": "Матчи",
+			"played_short": "И",
+			"won": "Победы",
+			"won_short": "В",
+			"sets": "Сеты",
+			"games": "Геймы",
+			"diff": "±"
+		},
+		"zone_legend_primary": "Места 1–{count} выходят дальше",
+		"zone_legend_secondary": "Места {from}–{to} — вторая зона",
+		"settings_panel": {
+			"title": "Настройки группы",
+			"description": "Публичный доступ и подсветка призовых мест.",
+			"export_menu": "Экспорт",
+			"no_matches": "Матчей пока нет.",
+			"no_players": "В группе пока нет игроков.",
+			"click_to_enter": "Нажмите на ячейку, чтобы внести или изменить счёт."
+		},
 		"buttons": {
 			"add_player": "Добавить игрока",
 			"back": "Вернуться",
@@ -272,6 +365,10 @@
 	},
 	"Global": {
 		"navbar": {
+			"tournaments": "Турниры",
+			"account_menu": "Меню аккаунта",
+			"language": "Язык",
+			"settings": "Настройки",
 			"logout": "Выйти",
 			"login": "Войти"
 		},

@@ -101,6 +101,18 @@
 		"tournament_start_date": "Start date",
 		"tournament_end_date": "End date",
 		"copy_public_link": "Copy public link",
+		"create_group_form": {
+			"title": "Create group",
+			"name_label": "Group name",
+			"name_required": "Group name is required",
+			"name_min_length": "Group name must be at least 2 characters",
+			"creating": "Creating...",
+			"submit": "Create group",
+			"cancel": "Cancel",
+			"error": "Could not create the group. Try again."
+		},
+		"settings_button": "Settings",
+		"sport_tennis": "Tennis",
 		"drive": {
 			"title": "Google Drive",
 			"description": "Group PDFs are uploaded to this folder. Exporting a group again replaces its file, so the link stays the same.",
@@ -139,6 +151,33 @@
 				"winner": "Winner",
 				"draw": "Draw"
 			}
+		},
+		"tabs": {
+			"label": "Group sections",
+			"crosstable": "Crosstable",
+			"matches": "Matches",
+			"players": "Players"
+		},
+		"table_headers": {
+			"place": "#",
+			"player": "Player",
+			"played": "Matches",
+			"played_short": "M",
+			"won": "Wins",
+			"won_short": "W",
+			"sets": "Sets",
+			"games": "Games",
+			"diff": "±"
+		},
+		"zone_legend_primary": "Top {count} advance",
+		"zone_legend_secondary": "Places {from}–{to} secondary zone",
+		"settings_panel": {
+			"title": "Group settings",
+			"description": "Public access and qualification zone highlights.",
+			"export_menu": "Export",
+			"no_matches": "No matches recorded yet.",
+			"no_players": "No players in this group yet.",
+			"click_to_enter": "Click any cell to enter or edit a score."
 		},
 		"buttons": {
 			"add_match": "Add match",
@@ -238,6 +277,33 @@
 			"games_count_required": "Games count is required",
 			"games_count_min": "Games must be 0 or more"
 		},
+		"tabs": {
+			"label": "Group sections",
+			"crosstable": "Crosstable",
+			"matches": "Matches",
+			"players": "Players"
+		},
+		"table_headers": {
+			"place": "#",
+			"player": "Player",
+			"played": "Matches",
+			"played_short": "M",
+			"won": "Wins",
+			"won_short": "W",
+			"sets": "Sets",
+			"games": "Games",
+			"diff": "±"
+		},
+		"zone_legend_primary": "Top {count} advance",
+		"zone_legend_secondary": "Places {from}–{to} secondary zone",
+		"settings_panel": {
+			"title": "Group settings",
+			"description": "Public access and qualification zone highlights.",
+			"export_menu": "Export",
+			"no_matches": "No matches recorded yet.",
+			"no_players": "No players in this group yet.",
+			"click_to_enter": "Click any cell to enter or edit a score."
+		},
 		"buttons": {
 			"create_match": "Create match",
 			"cancel": "Cancel",
@@ -251,6 +317,33 @@
 		"no_players": "No players in this group yet",
 		"confirm_delete": "Are you sure you want to delete this player?",
 		"delete_player": "Delete player",
+		"tabs": {
+			"label": "Group sections",
+			"crosstable": "Crosstable",
+			"matches": "Matches",
+			"players": "Players"
+		},
+		"table_headers": {
+			"place": "#",
+			"player": "Player",
+			"played": "Matches",
+			"played_short": "M",
+			"won": "Wins",
+			"won_short": "W",
+			"sets": "Sets",
+			"games": "Games",
+			"diff": "±"
+		},
+		"zone_legend_primary": "Top {count} advance",
+		"zone_legend_secondary": "Places {from}–{to} secondary zone",
+		"settings_panel": {
+			"title": "Group settings",
+			"description": "Public access and qualification zone highlights.",
+			"export_menu": "Export",
+			"no_matches": "No matches recorded yet.",
+			"no_players": "No players in this group yet.",
+			"click_to_enter": "Click any cell to enter or edit a score."
+		},
 		"buttons": {
 			"add_player": "Add player",
 			"back": "Get back",
@@ -272,6 +365,10 @@
 	},
 	"Global": {
 		"navbar": {
+			"tournaments": "Tournaments",
+			"account_menu": "Account menu",
+			"language": "Language",
+			"settings": "Settings",
 			"logout": "Logout",
 			"login": "Login"
 		},
