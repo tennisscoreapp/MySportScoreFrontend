@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test:e2e": "playwright test --project=chromium --workers=1",
     "prepare": "husky"
   },
   "dependencies": {
