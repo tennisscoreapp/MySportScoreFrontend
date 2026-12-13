@@ -14,6 +14,24 @@ function formatDiff(n: number): string {
 	return '0'
 }
 
+function resolvePrimaryCellColor(hex: string | undefined): {
+	bg?: string
+	fg?: string
+} {
+	if (!hex) return {}
+	const clean = hex.trim().replace(/^#/, '')
+	if (!/^[0-9a-fA-F]{6}$/.test(clean)) return {}
+	const r = parseInt(clean.slice(0, 2), 16)
+	const g = parseInt(clean.slice(2, 4), 16)
+	const b = parseInt(clean.slice(4, 6), 16)
+	if (r >= 245 && g >= 245 && b >= 245) return {}
+	const lum = 0.299 * r + 0.587 * g + 0.114 * b
+	return {
+		bg: `#${clean}`,
+		fg: lum > 155 ? 'var(--ink)' : '#ffffff',
+	}
+}
+
 function zoneForRank(
 	rank: number,
 	primaryWinners: number,
@@ -116,6 +134,7 @@ export default function CrosstableA({
 	})
 
 	const editable = !readOnly && Boolean(tournamentId && groupId)
+	const diagColors = resolvePrimaryCellColor(primaryColor)
 
 	const openCell = (rowPlayer: Player, colPlayer: Player, match?: Match) => {
 		if (!editable || !tournamentId || !groupId) return
@@ -182,7 +201,15 @@ export default function CrosstableA({
 									{rows.map((col, ci) => {
 										if (ri === ci) {
 											return (
-												<td key={col.player.id} className='c diag'>
+												<td
+													key={col.player.id}
+													className='c diag'
+													style={
+														diagColors.bg
+															? { backgroundColor: diagColors.bg }
+															: undefined
+													}
+												>
 													{clubLogoUrl ? (
 														/* eslint-disable-next-line @next/next/no-img-element */
 														<img
@@ -192,7 +219,16 @@ export default function CrosstableA({
 															className='diag-logo'
 														/>
 													) : (
-														<span className='diag-label'>{clubLabel}</span>
+														<span
+															className='diag-label'
+															style={
+																diagColors.fg
+																	? { color: diagColors.fg }
+																	: undefined
+															}
+														>
+															{clubLabel}
+														</span>
 													)}
 												</td>
 											)

@@ -17,13 +17,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
 		locale = requested
 	}
 
-	const [tournamentMessages, commonMessages] = await Promise.all([
-		import(`../../messages/${locale}.json`),
-		import(`../../messages/${locale}.common.json`),
-	])
-
 	return {
 		locale,
-		messages: { ...commonMessages.default, ...tournamentMessages.default },
+		messages: (await import(`../../messages/${locale}.json`)).default,
 	}
 })
