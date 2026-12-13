@@ -13,6 +13,9 @@ over=""
 staged=$(git -c core.quotePath=false diff --cached --numstat --no-renames --diff-filter=ACM)
 while IFS="$tab" read -r added _ path; do
 	[ -n "$path" ] && [ "$added" != "-" ] || continue
+	case "$path" in
+		messages/*.json) continue ;;
+	esac
 	bytes=$(git cat-file -s ":$path")
 	[ "$bytes" -gt "$max_bytes" ] || continue
 	case $(git check-attr linguist-generated -- "$path") in

@@ -3,13 +3,31 @@ import Providers from '@/utils/provider'
 import type { Metadata } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
-import { Commissioner } from 'next/font/google'
+import {
+	Commissioner,
+	Sofia_Sans,
+	Sofia_Sans_Semi_Condensed,
+} from 'next/font/google'
 
 const pressStart2P = Commissioner({
 	variable: '--font-сommissioner',
 	subsets: ['cyrillic', 'latin'],
 	weight: ['400'],
 	preload: true,
+})
+
+const sofiaSans = Sofia_Sans({
+	variable: '--font-sofia',
+	subsets: ['cyrillic', 'latin'],
+	weight: ['400', '600', '700'],
+	display: 'swap',
+})
+
+const sofiaSemiCondensed = Sofia_Sans_Semi_Condensed({
+	variable: '--font-sofia-condensed',
+	subsets: ['cyrillic', 'latin'],
+	weight: ['400', '600', '700', '800'],
+	display: 'swap',
 })
 
 // generate static params for supported locales
@@ -35,7 +53,7 @@ export default async function LocaleLayout({
 	return (
 		<html lang={locale}>
 			<body
-				className={`${pressStart2P.variable} antialiased min-h-screen`}
+				className={`${pressStart2P.variable} ${sofiaSans.variable} ${sofiaSemiCondensed.variable} antialiased min-h-screen`}
 				suppressHydrationWarning={true}
 			>
 				<NextIntlClientProvider messages={messages}>

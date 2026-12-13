@@ -1,65 +1,53 @@
 'use client'
-import { TournamentSkeleton } from '@/components/Skeletons/PageSkeletons'
+import { CyrillicText } from '@/components/ds'
 import PublicUnavailable from '@/components/Public/PublicUnavailable'
+import { TournamentSkeleton } from '@/components/Skeletons/PageSkeletons'
 import { usePublicTournamentQuery } from '@/hooks/queries/usePublicQueries'
 import { formatDateDDMMYYYY } from '@/utils/dateutils/dateFormats'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
 export default function PublicTournamentPage() {
 	const t = useTranslations('TournamentGroups')
+	const locale = useLocale()
 	const { token } = useParams<{ token: string }>()
 	const { data, isLoading, isError } = usePublicTournamentQuery(token)
 
 	if (isLoading) return <TournamentSkeleton withActions={false} />
 	if (isError || !data) return <PublicUnavailable />
 
+	const start = formatDateDDMMYYYY(data.start_date)
+	const end = data.end_date ? formatDateDDMMYYYY(data.end_date) : null
+
 	return (
-		<div className='container mx-auto p-8 sm:p-12 min-h-screen'>
-			<div className='mb-4 sm:mb-8'>
-				<h1 className='text-xl sm:text-2xl font-bold mb-4'>{data.name}</h1>
-				<div className='bg-gray-100 p-2 sm:p-4 rounded-lg mb-2 sm:mb-6'>
-					<div className='grid grid-cols-1 md:grid-cols-3 gap-1 sm:gap-4'>
-						<div>
-							<span className='font-semibold text-sm sm:text-base'>
-								{t('tournament_start_date')}:
-							</span>
-							<p>{formatDateDDMMYYYY(data.start_date)}</p>
-						</div>
-						{data.end_date && (
-							<div>
-								<span className='font-semibold text-sm sm:text-base'>
-									{t('tournament_end_date')}:
-								</span>
-								<p>{formatDateDDMMYYYY(data.end_date)}</p>
-							</div>
-						)}
-					</div>
-				</div>
+		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
+			<div className='mb-8'>
+				<h1 className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] tracking-[-0.01em] text-ink sm:text-[36px]'>
+					<CyrillicText text={data.name} pageLocale={locale} />
+				</h1>
+				<p className='ds-num mt-1.5 text-[15px] text-graphite'>
+					{end ? `${start} – ${end}` : start}
+				</p>
 			</div>
 
-			<h2 className='text-lg sm:text-xl font-bold mb-4'>
-				{t('tournament_groups')}
-			</h2>
-			<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1 sm:gap-4'>
+			<ul className='divide-y divide-rule border-y border-rule'>
 				{data.groups.map(group => (
-					<Link
-						key={group.id}
-						href={`/public/${token}/groups/${group.id}`}
-						className='block p-1 sm:p-4 border border-gray-300 rounded-lg hover:shadow-lg transition-shadow bg-white hover:bg-gray-50'
-					>
-						<h3 className='text-sm sm:text-lg font-semibold mb-2'>
-							{group.name}
-						</h3>
-						<div className='flex justify-end items-center'>
-							<span className='text-blue-600 text-xs sm:text-sm'>
+					<li key={group.id}>
+						<Link
+							href={`/public/${token}/groups/${group.id}`}
+							className='group flex items-center justify-between gap-4 px-2 py-4 transition-colors hover:bg-wash/60'
+						>
+							<span className='text-[17px] font-semibold text-ink group-hover:text-cobalt'>
+								<CyrillicText text={group.name} pageLocale={locale} />
+							</span>
+							<span className='text-[14px] font-semibold text-cobalt'>
 								{t('group_card.enter_group')}
 							</span>
-						</div>
-					</Link>
+						</Link>
+					</li>
 				))}
-			</div>
+			</ul>
 		</div>
 	)
 }

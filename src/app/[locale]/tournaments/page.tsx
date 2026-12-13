@@ -1,175 +1,126 @@
 'use client'
+import { CyrillicText, DsButton } from '@/components/ds'
 import { TournamentsListSkeleton } from '@/components/Skeletons/PageSkeletons'
-
-import { Button } from '@/components/ui/button'
 import { useDeleteTournamentMutation } from '@/hooks/mutations/useDeleteTournamentMutation'
 import { useFetchTournamentsQuery } from '@/hooks/queries/useFetchTournamentsQuery'
 import { formatDateDDMMYYYY } from '@/utils/dateutils/dateFormats'
-import { ArrowLeft, Calendar, Plus, Trophy, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { CircleDot, Plus, Trash2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 
 export default function Tournaments() {
 	const { data, isLoading, isError, error } = useFetchTournamentsQuery()
-	const deleteJournamentMutation = useDeleteTournamentMutation()
+	const deleteTournamentMutation = useDeleteTournamentMutation()
 	const t = useTranslations('Tournaments')
+	const locale = useLocale()
 
 	const handleDeleteTournament = (tournamentId: string) => {
 		if (confirm(t('delete_tournament_confirmation'))) {
-			deleteJournamentMutation.mutate(tournamentId)
+			deleteTournamentMutation.mutate(tournamentId)
 		}
 	}
 
-	if (isLoading) {
-		return <TournamentsListSkeleton />
-	}
+	if (isLoading) return <TournamentsListSkeleton />
 
 	if (isError) {
 		return (
-			<div className='min-h-screen bg-gray-50 p-6'>
-				<div className='max-w-7xl mx-auto'>
-					<div className='flex items-center justify-center h-64'>
-						<div className='flex flex-col items-center gap-4'>
-							<div className='w-16 h-16 bg-red-100 rounded-full flex items-center justify-center'>
-								<X className='w-8 h-8 text-red-600' />
-							</div>
-							<div className='text-center'>
-								<h2 className='text-xl font-semibold text-gray-900 mb-2'>
-									{t('error_loading')}
-								</h2>
-								<p className='text-gray-600'>
-									{error?.message || t('error_loading_message')}
-								</p>
-							</div>
-						</div>
-					</div>
-				</div>
+			<div className='mx-auto max-w-[1280px] px-4 py-12 sm:px-6'>
+				<h2 className='ds-cond mb-2 text-[24px] font-bold text-ink'>
+					{t('error_loading')}
+				</h2>
+				<p className='text-[15px] text-graphite'>
+					{error?.message || t('error_loading_message')}
+				</p>
 			</div>
 		)
 	}
 
 	return (
-		<div className='min-h-screen bg-gray-50 p-6'>
-			<div className='max-w-7xl mx-auto'>
-				{/* Header */}
-					<div className='mb-4 sm:mb-8'>
-						<div className='flex items-center gap-3 mb-4'>
-							<div className='w-10 h-10 sm:w-12 sm:h-12 bg-blue-600 rounded-lg flex items-center justify-center'>
-								<Trophy className='w-5 h-5 sm:w-6 sm:h-6 text-white' />
-							</div>
-							<div>
-								<h1 className='text-xl sm:text-2xl font-bold text-gray-900'>
-									{t('title')}
-								</h1>
-								<p className='text-sm sm:text-base text-gray-600'>
-									{t('description')}
-								</p>
-							</div>
-						</div>
-					</div>
+		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
+			<div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
+				<div>
+					<h1 className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] tracking-[-0.01em] text-ink sm:text-[36px]'>
+						{t('title')}
+					</h1>
+				</div>
+				<Link href='/tournaments/create'>
+					<DsButton variant='primary'>
+						<Plus className='size-4' />
+						{t('create_tournament')}
+					</DsButton>
+				</Link>
+			</div>
 
-				{/* Tournaments Grid */}
-				{data && data.length > 0 ? (
-					<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-8'>
-						{data.map(tournament => (
-							<div key={`tournament-${tournament.id}`} className='relative'>
+			{data && data.length > 0 ? (
+				<ul className='divide-y divide-rule border-y border-rule'>
+					{data.map(tournament => {
+						const start = formatDateDDMMYYYY(tournament.start_date)
+						const end = tournament.end_date
+							? formatDateDDMMYYYY(tournament.end_date)
+							: null
+						return (
+							<li
+								key={`tournament-${tournament.id}`}
+								className='group flex items-center justify-between gap-4 py-4 transition-colors hover:bg-wash/60'
+							>
 								<Link
 									href={`/tournaments/${tournament.id}`}
-									className='group block'
+									className='flex min-w-0 flex-1 flex-col gap-1 px-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6'
 								>
-									<div className='bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-lg hover:border-blue-300 transition-all duration-200 h-full'>
-										{/* Header */}
-										<div className='flex items-start justify-between mb-4'>
-											<div className='flex-1 min-w-0'>
-												<h3 className='text-base sm:text-lg font-semibold text-gray-900 group-hover:text-blue-600 transition-colors truncate'>
-													{tournament.name}
-												</h3>
-												<p className='text-xs sm:text-sm text-gray-500 mt-1'>
-													{tournament.year} {t('tournament_card.year')}
-												</p>
+									<div className='flex min-w-0 items-center gap-3'>
+										<CircleDot
+											aria-hidden
+											className='size-5 shrink-0 text-graphite'
+										/>
+										<div className='min-w-0'>
+											<div className='truncate text-[17px] font-semibold text-ink group-hover:text-cobalt'>
+												<CyrillicText
+													text={tournament.name}
+													pageLocale={locale}
+												/>
 											</div>
-										</div>
-
-										{/* Dates */}
-										<div className='space-y-1 sm:space-y-2 mb-2 sm:mb-4'>
-											<div className='flex items-center gap-2 text-xs sm:text-sm text-gray-600'>
-												<Calendar className='w-4 h-4' />
-												<span>
-													{t('tournament_card.start_date')}:{' '}
-													{formatDateDDMMYYYY(tournament.start_date)}
-												</span>
-											</div>
-											<div className='flex items-center gap-2 text-xs sm:text-sm text-gray-600'>
-												<Calendar className='w-4 h-4' />
-												<span>
-													{t('tournament_card.end_date')}:{' '}
-													{formatDateDDMMYYYY(tournament.end_date)}
-												</span>
-											</div>
-										</div>
-
-										{/* Footer */}
-										<div className='flex items-center justify-between pt-2 sm:pt-4 border-t border-gray-100'>
-											<span className='text-xs text-gray-500'>
-												ID: {tournament.id}
-											</span>
-											<div className='w-5 h-5 sm:w-6 sm:h-6 bg-blue-600 rounded-full flex items-center justify-center group-hover:bg-blue-700 transition-colors'>
-												<ArrowLeft className='w-3 h-3 sm:w-4 sm:h-4 text-white rotate-180' />
+											<div className='text-[13px] text-graphite'>
+												{tournament.scoring_mode === 'legacy'
+													? t('format_legacy')
+													: t('format_tennis')}
 											</div>
 										</div>
 									</div>
+									<div className='ds-num shrink-0 pl-8 text-[14px] text-graphite sm:pl-0 sm:text-right'>
+										{end ? `${start} – ${end}` : start}
+									</div>
 								</Link>
-								<Button
-									variant='ghost'
-									size='icon'
-									className='absolute top-0 right-0 cursor-pointer'
+								<DsButton
+									variant='danger'
 									onClick={() =>
 										handleDeleteTournament(tournament.id.toString())
 									}
 									title={t('delete_tournament_title')}
+									aria-label={`${t('delete_tournament_title')} ${tournament.name}`}
+									className='mr-1 size-9 shrink-0 px-0'
 								>
-									<X />
-								</Button>
-							</div>
-						))}
-					</div>
-				) : (
-					<div className='text-center py-12'>
-						<div className='w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4'>
-							<Trophy className='w-8 h-8 text-gray-400' />
-						</div>
-						<h2 className='text-lg sm:text-xl font-semibold text-gray-900 mb-2'>
-							{t('no_tournaments')}
-						</h2>
-						<p className='text-sm sm:text-base text-gray-600 mb-6'>
-							{t('create_tournament_message')}
-						</p>
-					</div>
-				)}
-
-				{/* Action Buttons */}
-				<div className='flex flex-col sm:flex-row gap-2 sm:gap-4 justify-center'>
+									<Trash2 className='size-4' />
+								</DsButton>
+							</li>
+						)
+					})}
+				</ul>
+			) : (
+				<div className='border-y border-rule py-12'>
+					<h2 className='ds-cond mb-1 text-[21px] font-bold text-ink'>
+						{t('no_tournaments')}
+					</h2>
+					<p className='mb-5 text-[15px] text-graphite'>
+						{t('create_tournament_message')}
+					</p>
 					<Link href='/tournaments/create'>
-						<Button
-							className='flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base'
-							size='sm'
-						>
-							<Plus className='w-5 h-5' />
+						<DsButton variant='primary'>
+							<Plus className='size-4' />
 							{t('create_tournament')}
-						</Button>
-					</Link>
-					<Link href='/'>
-						<Button
-							variant='outline'
-							className='flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base'
-							size='sm'
-						>
-							<ArrowLeft className='w-5 h-5' />
-							{t('back')}
-						</Button>
+						</DsButton>
 					</Link>
 				</div>
-			</div>
+			)}
 		</div>
 	)
 }

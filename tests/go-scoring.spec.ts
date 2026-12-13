@@ -49,8 +49,10 @@ test('Go scoring: enter final scores directly and reject stale edits', async ({ 
 	expect(result.version).toBe(1)
 	await page.waitForURL(url => /\/groups\/\d+$/.test(url.pathname))
 	await expect(page.getByText('Alex', { exact: true }).first()).toBeVisible()
-	await page.getByRole('button', { name: 'Group table view', exact: true }).click()
-	await expect(page.getByText('10', { exact: true }).first()).toBeVisible()
+	await expect(page.getByText('2:1').first()).toBeVisible()
+	await page.getByRole('tab', { name: /Matches/i }).click()
+	await expect(page.getByText('10:8').first()).toBeVisible()
+	await page.getByRole('tab', { name: /Crosstable/i }).click()
 	await page.screenshot({ path: 'test-results/go-scoring-group.png', fullPage: true })
 
 	const editURL = `${group}/${result.match_id}`

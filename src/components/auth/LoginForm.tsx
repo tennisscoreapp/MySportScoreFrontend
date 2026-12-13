@@ -1,20 +1,29 @@
 'use client'
 
+import { DsButton } from '@/components/ds'
 import { useAuth } from '@/shared/contexts/AuthContext'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Button } from '../ui/button'
 
 interface LoginFormData {
 	email: string
 	password: string
 }
 
+function safeReturnPath(raw: string | null): string {
+	if (!raw) return '/tournaments'
+	if (!raw.startsWith('/') || raw.startsWith('//')) return '/tournaments'
+	const withoutLocale = raw.replace(/^\/(en|ru)(?=\/|$)/, '') || '/'
+	if (withoutLocale.startsWith('/auth/')) return '/tournaments'
+	return raw
+}
+
 export default function LoginForm() {
 	const { login } = useAuth()
 	const router = useRouter()
+	const searchParams = useSearchParams()
 	const t = useTranslations('Auth')
 	const [isLoading, setIsLoading] = useState(false)
 	const [error, setError] = useState('')
@@ -31,8 +40,7 @@ export default function LoginForm() {
 
 		try {
 			await login(data.email, data.password)
-			// drop router cache entries prefetched while logged out (cached redirects to login)
-			router.replace('/')
+			router.replace(safeReturnPath(searchParams.get('next')))
 			router.refresh()
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Ошибка входа')
@@ -42,22 +50,28 @@ export default function LoginForm() {
 	}
 
 	return (
-		<div className='max-w-md mx-auto mt-8 p-6 bg-white rounded-lg shadow-md'>
-			<h2 className='text-2xl font-bold text-center mb-6'>
+		<div className='mx-auto w-full max-w-sm rounded-[10px] border border-rule bg-paper p-7'>
+			<p className='ds-cond mb-1 text-[18px] font-extrabold text-cobalt'>
+				Locomotiv-777
+			</p>
+			<h1 className='ds-cond mb-6 text-[28px] font-extrabold leading-[1.1] text-ink'>
 				{t('login.title')}
-			</h2>
+			</h1>
 
 			{error && (
-				<div className='bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded mb-4'>
+				<div
+					role='alert'
+					className='mb-4 rounded-[6px] border border-red-lead/30 bg-red-lead-wash px-3.5 py-2.5 text-[14px] text-red-lead'
+				>
 					{error}
 				</div>
 			)}
 
 			<form onSubmit={handleSubmit(onSubmit)} className='space-y-4'>
-				<div>
+				<div className='space-y-1.5'>
 					<label
 						htmlFor='email'
-						className='block text-sm font-medium text-gray-700 mb-1'
+						className='block text-[14px] font-semibold text-ink'
 					>
 						{t('login.email')}
 					</label>
@@ -71,18 +85,19 @@ export default function LoginForm() {
 						})}
 						type='email'
 						id='email'
-						className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+						autoComplete='email'
+						className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
 						placeholder='admin@test.local'
 					/>
 					{errors.email && (
-						<p className='text-red-500 text-sm mt-1'>{errors.email.message}</p>
+						<p className='text-[13px] text-red-lead'>{errors.email.message}</p>
 					)}
 				</div>
 
-				<div>
+				<div className='space-y-1.5'>
 					<label
 						htmlFor='password'
-						className='block text-sm font-medium text-gray-700 mb-1'
+						className='block text-[14px] font-semibold text-ink'
 					>
 						{t('login.password')}
 					</label>
@@ -96,19 +111,25 @@ export default function LoginForm() {
 						})}
 						type='password'
 						id='password'
-						className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+						autoComplete='current-password'
+						className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
 						placeholder='••••••••'
 					/>
 					{errors.password && (
-						<p className='text-red-500 text-sm mt-1'>
+						<p className='text-[13px] text-red-lead'>
 							{errors.password.message}
 						</p>
 					)}
 				</div>
 
-				<Button type='submit' disabled={isLoading} variant='login'>
+				<DsButton
+					type='submit'
+					variant='primary'
+					disabled={isLoading}
+					className='mt-2 w-full'
+				>
 					{isLoading ? t('login.enter_loading') : t('login.enter')}
-				</Button>
+				</DsButton>
 			</form>
 		</div>
 	)

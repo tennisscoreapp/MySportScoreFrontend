@@ -1,27 +1,111 @@
-name: Playwright Tests
+name: Frontend CI
+
 on:
   push:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+
 jobs:
-  test:
-    timeout-minutes: 60
+  checks:
+    name: Typecheck, lint, and build
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5001
+        run: npm run build
+
+  e2e:
+    name: Playwright journeys
+    needs: checks
+    if: ${{ vars.GO_E2E_BACKEND_REPO != '' }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: tennis_go_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      GO_ENV: development
+      GO_DATABASE_URL: postgres://postgres:test-only@localhost:5432/tennis_go_e2e?sslmode=disable
+      GO_API_ADDR: localhost:5001
+      GO_API_ORIGINS: http://localhost:3101
+      GO_SEED_EMAIL: e2e@example.test
+      GO_SEED_PASSWORD: e2e-test-password-only
+      NEXT_PUBLIC_API_URL: http://localhost:5001
+      GO_E2E_BASE_URL: http://localhost:3101
+      GO_E2E_EMAIL: e2e@example.test
+      GO_E2E_PASSWORD: e2e-test-password-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: frontend
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.GO_E2E_BACKEND_REPO }}
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          path: backend
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Migrate and seed database
+        working-directory: backend
+        run: |
+          go run ./cmd/tennis-api migrate
+          go run ./cmd/tennis-api seed
+          go build -o tennis-api ./cmd/tennis-api
+      - name: Install frontend dependencies and Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+      - name: Start servers and run Playwright journeys
+        run: |
+          ./backend/tennis-api serve > backend.log 2>&1 &
+          BACK_PID=$!
+          (cd frontend && npx next start --hostname localhost --port 3101 > ../frontend.log 2>&1) &
+          FRONT_PID=$!
+          trap 'kill $BACK_PID $FRONT_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5001/readyz && curl -sf http://localhost:3101/en/auth/login >/dev/null && break
+            sleep 1
+          done
+          cd frontend
+          npx playwright test --project=chromium --workers=1 --reporter=line
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14

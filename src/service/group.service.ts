@@ -29,10 +29,16 @@ class GroupService extends BaseService {
 		return this.put<GroupSettings>(`/api/v1/groups/${groupId}/settings`, settings)
 	}
 
-	// the first export creates the file in the tournament's folder, later ones overwrite it
-	async exportToDrive(groupId: string, pdfBase64: string): Promise<DriveExport> {
+	async downloadGroupPDF(groupId: string, locale: string): Promise<Blob> {
+		return this.getBlob(
+			`/api/v1/groups/${groupId}/pdf?lang=${encodeURIComponent(locale)}`
+		)
+	}
+
+	// the server renders the vector PDF and uploads it to the tournament's Drive folder
+	async exportToDrive(groupId: string, locale: string): Promise<DriveExport> {
 		return this.post<DriveExport>(`/api/v1/groups/${groupId}/drive-export`, {
-			pdf: pdfBase64,
+			lang: locale,
 		})
 	}
 

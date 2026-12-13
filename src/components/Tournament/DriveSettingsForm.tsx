@@ -32,26 +32,21 @@ export default function DriveSettingsForm({
 	}
 
 	return (
-		<form
-			onSubmit={handleSubmit}
-			className='mt-6 sm:mt-10 flex flex-col gap-3 rounded-lg border p-4'
-		>
-			<div className='flex items-center justify-between gap-2'>
-				<h2 className='text-lg sm:text-xl font-bold'>{t('title')}</h2>
-				{folderId && (
+		<form onSubmit={handleSubmit} className='flex flex-col gap-4 pt-2'>
+			{folderId && (
+				<div>
 					<a
 						href={driveFolderUrl(folderId)}
 						target='_blank'
 						rel='noopener noreferrer'
-						className='inline-flex items-center gap-1 text-sm text-blue-600'
+						className='inline-flex items-center gap-1 text-[14px] font-semibold text-cobalt hover:underline'
 					>
 						{t('open_folder')}
-						<ExternalLink className='size-3' />
+						<ExternalLink className='size-3.5' />
 					</a>
-				)}
-			</div>
-			<p className='text-sm text-muted-foreground'>{t('description')}</p>
-			<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+				</div>
+			)}
+			<div className='grid grid-cols-1 gap-4'>
 				<div className='space-y-2'>
 					<Label htmlFor='drive-folder'>{t('folder_label')}</Label>
 					<Input

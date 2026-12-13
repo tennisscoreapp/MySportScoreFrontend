@@ -1,0 +1,66 @@
+/* Design-v2 tokens (ЛокоЛига / Locomotiv-777 protocol aesthetic).
+   Additive during Phase 1 so existing pages remain visually unchanged until
+   rebuilt page by page in Phase 2. */
+
+:root {
+	--paper: #ffffff;
+	--ink: #18213d;
+	--cobalt: #2454db;
+	--cobalt-press: #1b43b5;
+	--graphite: #5a6178;
+	--rule: #dcdfe7;
+	--wash: #f2f4f8;
+	--cobalt-wash: #eaf0fd;
+	--faint: #a9aebd;
+	--ochre: #9a5400;
+	--ochre-wash: #fdf4e7;
+	--red-lead: #b3261e;
+	--red-lead-wash: #fbeceb;
+
+	--ds-r-sm: 6px;
+	--ds-r-lg: 10px;
+	--ds-shadow-float: 0 10px 30px -8px rgb(24 33 61 / 0.22),
+		0 2px 6px -2px rgb(24 33 61 / 0.12);
+	--ds-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@theme inline {
+	--color-paper: var(--paper);
+	--color-ink: var(--ink);
+	--color-cobalt: var(--cobalt);
+	--color-cobalt-press: var(--cobalt-press);
+	--color-graphite: var(--graphite);
+	--color-rule: var(--rule);
+	--color-wash: var(--wash);
+	--color-cobalt-wash: var(--cobalt-wash);
+	--color-faint: var(--faint);
+	--color-ochre: var(--ochre);
+	--color-ochre-wash: var(--ochre-wash);
+	--color-red-lead: var(--red-lead);
+	--color-red-lead-wash: var(--red-lead-wash);
+
+	--font-sofia: var(--font-sofia), system-ui, sans-serif;
+	--font-sofia-condensed: var(--font-sofia-condensed), var(--font-sofia),
+		system-ui, sans-serif;
+}
+
+.ds-num {
+	font-variant-numeric: tabular-nums;
+}
+
+.ds-cond {
+	font-family: var(--font-sofia-condensed), var(--font-sofia), system-ui,
+		sans-serif;
+}
+
+.ds-sans {
+	font-family: var(--font-sofia), system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ds-motion,
+	.ds-motion * {
+		animation: none !important;
+		transition: none !important;
+	}
+}
