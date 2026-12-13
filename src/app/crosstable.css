@@ -92,13 +92,31 @@
 }
 
 .xt td.diag {
-	background: linear-gradient(
-			to top right,
-			transparent calc(50% - 0.6px),
-			var(--rule) 50%,
-			transparent calc(50% + 0.6px)
-		),
-		var(--wash);
+	background: var(--wash);
+	padding: 4px;
+}
+
+.xt td.diag .diag-logo {
+	display: block;
+	max-width: 100%;
+	max-height: 44px;
+	width: auto;
+	height: auto;
+	margin: 0 auto;
+	object-fit: contain;
+}
+
+.xt td.diag .diag-label {
+	display: block;
+	font-family: var(--font-sofia-condensed), var(--font-sofia), system-ui,
+		sans-serif;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--cobalt);
+	line-height: 1.1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .xt .dash {
@@ -211,6 +229,15 @@
 		width: 44px;
 		min-width: 44px;
 		height: 44px;
+	}
+	.xt td.diag {
+		padding: 2px;
+	}
+	.xt td.diag .diag-logo {
+		max-height: 34px;
+	}
+	.xt td.diag .diag-label {
+		font-size: 9px;
 	}
 	.xt .sc {
 		font-size: 15px;

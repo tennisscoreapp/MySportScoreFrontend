@@ -1,47 +1,4 @@
 {
-	"Index": {
-		"header": {
-			"subtitle": "Admin panel"
-		},
-		"title": "Home",
-		"description_1": "Welcome to the tournament management system",
-		"description_2": "Here you can create a new tournament, view and edit existing tournaments and configure the system",
-		"quick_actions": {
-			"title": "Quick Actions",
-			"create_tournament": {
-				"title": "Create new tournament",
-				"description": "Set up a new tournament with groups and participants"
-			},
-			"tournament_management": {
-				"title": "Tournament Management",
-				"description": "View and edit existing tournaments"
-			},
-			"system_settings": {
-				"title": "System Settings",
-				"description": "Application configuration and parameters"
-			}
-		}
-	},
-	"Auth": {
-		"login": {
-			"title": "Enterence to the system",
-			"email": "Email",
-			"password": "Password",
-			"enter": "Enter",
-			"enter_loading": "Entering..."
-		},
-		"validation": {
-			"email_required": "Email is required",
-			"email_invalid": "Invalid email format",
-			"password_required": "Password is required",
-			"password_min_length": "Password must be at least 6 characters long"
-		}
-	},
-	"Restricted": {
-		"title": "Restricted Page",
-		"description": "You are not authorized to access this page",
-		"back_to_tournaments": "Back to tournaments"
-	},
 	"Tournaments": {
 		"scoring_format": "Scoring format",
 		"format_tennis": "Tennis · best of three sets",
@@ -362,47 +319,5 @@
 			"first_player_required": "Name of the player is required",
 			"email_invalid": "Invalid email address"
 		}
-	},
-	"Global": {
-		"navbar": {
-			"tournaments": "Tournaments",
-			"account_menu": "Account menu",
-			"language": "Language",
-			"settings": "Settings",
-			"logout": "Logout",
-			"login": "Login"
-		},
-		"loading": "Loading...",
-		"error": "Error",
-		"delete": "Delete",
-		"edit": "Edit",
-		"create": "Create",
-		"cancel": "Cancel",
-		"save": "Save",
-		"close": "Close"
-	},
-	"Settings": {
-		"title": "Settings",
-		"description": "Configure application settings",
-		"back": "Get back",
-		"language": {
-			"title": "Interface Language",
-			"description": "Choose the display language for the interface",
-			"russian": "Русский",
-			"english": "English",
-			"loading": "Loading new language..."
-		},
-		"info": {
-			"title": "Information",
-			"description": "Language changes will apply immediately. All interfaces will be translated to the selected language."
-		},
-		"save_success": "Settings saved"
-	},
-	"PublicPages": {
-		"loading": "Loading...",
-		"unavailable_title": "This page isn't available",
-		"unavailable_description": "The link may be wrong, or the organizer has stopped sharing these standings.",
-		"link_copied": "Link copied",
-		"copy_manually": "Copy this link:"
 	}
 }

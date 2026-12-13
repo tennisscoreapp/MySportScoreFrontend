@@ -1,11 +1,10 @@
 'use client'
-import { Button } from '@/components/ui/button'
+import { DsButton } from '@/components/ds'
 import { useExportToDriveMutation } from '@/hooks/mutations/useExportToDriveMutation'
 import { isAxiosError } from 'axios'
 import { CloudUpload, ExternalLink, LoaderCircle } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { createGroupPDFBase64 } from './handleDownloadPDF'
 
 // API error codes with their own explanation; anything else is a generic failure
 const ERROR_KEYS = {
@@ -17,18 +16,16 @@ const ERROR_KEYS = {
 export default function DriveExportButton({
 	groupId,
 	tournamentId,
-	getExportRoot,
 }: {
 	groupId: string
 	tournamentId: string
-	getExportRoot: () => HTMLDivElement | null
 }) {
 	const t = useTranslations('TournamentGroup.drive_export')
+	const locale = useLocale()
 	const exportToDrive = useExportToDriveMutation(groupId)
 
 	const handleExport = () => {
-		const root = getExportRoot()
-		if (root) exportToDrive.mutate(() => createGroupPDFBase64(root))
+		exportToDrive.mutate(locale)
 	}
 
 	const code = isAxiosError(exportToDrive.error)
@@ -38,22 +35,17 @@ export default function DriveExportButton({
 		ERROR_KEYS[code as keyof typeof ERROR_KEYS] ?? ('failed' as const)
 
 	return (
-		<div className='flex flex-col items-center gap-2 max-w-xs text-center'>
-			<Button
-				onClick={handleExport}
-				variant='secondary'
-				className='hover:bg-blue-600 hover:text-white'
-				disabled={exportToDrive.isPending}
-			>
+		<div className='inline-flex flex-col items-start gap-1.5'>
+			<DsButton onClick={handleExport} disabled={exportToDrive.isPending}>
 				{exportToDrive.isPending ? (
-					<LoaderCircle className='animate-spin' />
+					<LoaderCircle className='size-4 animate-spin' />
 				) : (
-					<CloudUpload />
+					<CloudUpload className='size-4' />
 				)}
 				{exportToDrive.isPending ? t('uploading') : t('button')}
-			</Button>
+			</DsButton>
 			{exportToDrive.isSuccess && (
-				<p role='status' className='text-sm text-green-700'>
+				<p role='status' className='text-[13px] text-cobalt'>
 					{t('uploaded')} ·{' '}
 					<a
 						href={exportToDrive.data.url}
@@ -67,7 +59,7 @@ export default function DriveExportButton({
 				</p>
 			)}
 			{exportToDrive.isError && (
-				<p role='alert' className='text-sm text-red-600'>
+				<p role='alert' className='text-[13px] text-danger'>
 					{t(errorKey)}{' '}
 					{errorKey === 'folder_missing' && (
 						<Link href={`/tournaments/${tournamentId}`} className='underline'>

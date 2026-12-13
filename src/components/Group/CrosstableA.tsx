@@ -74,7 +74,10 @@ export interface CrosstableAProps {
 	primaryWinners?: number
 	secondaryColor?: string
 	secondaryWinners?: number
-	/** Force wide desktop layout (used inside the dedicated PDF export sheet). */
+	/** Club logo URL rendered inside diagonal cells; falls back to clubLabel text. */
+	clubLogoUrl?: string | null
+	clubLabel?: string
+	/** Force wide desktop layout (optional). */
 	forceWide?: boolean
 }
 
@@ -89,6 +92,8 @@ export default function CrosstableA({
 	primaryWinners = 0,
 	secondaryColor = '#ff4444',
 	secondaryWinners = 0,
+	clubLogoUrl = null,
+	clubLabel = 'Locomotiv-777',
 	forceWide = false,
 }: CrosstableAProps) {
 	const t = useTranslations('TournamentGroup')
@@ -176,7 +181,21 @@ export default function CrosstableA({
 									</td>
 									{rows.map((col, ci) => {
 										if (ri === ci) {
-											return <td key={col.player.id} className='c diag' />
+											return (
+												<td key={col.player.id} className='c diag'>
+													{clubLogoUrl ? (
+														/* eslint-disable-next-line @next/next/no-img-element */
+														<img
+															src={clubLogoUrl}
+															alt=''
+															aria-hidden='true'
+															className='diag-logo'
+														/>
+													) : (
+														<span className='diag-label'>{clubLabel}</span>
+													)}
+												</td>
+											)
 										}
 										const match = findMatchBetween(
 											matches,

@@ -5,19 +5,18 @@ import { GroupSkeleton } from '@/components/Skeletons/PageSkeletons'
 import { Input } from '@/components/ui/input'
 import { clampPlaces } from '@/hooks/useGroupSettings'
 import { GroupResponse, GroupSettings } from '@/interfaces/groupInterfaces'
+import { groupService } from '@/service/group.service'
 import { Label } from '@radix-ui/react-label'
 import { UseMutationResult } from '@tanstack/react-query'
-import { Plus, Printer, UserPlus } from 'lucide-react'
+import { LoaderCircle, Plus, Printer, UserPlus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import ColorPickerDialog from './ColorPickerDialog'
 import CrosstableA from './CrosstableA'
 import DriveExportButton from './DriveExportButton'
-import GroupExportSheet from './GroupExportSheet'
 import GroupMatchesTab from './GroupMatchesTab'
 import GroupPlayersTab from './GroupPlayersTab'
-import { handleDownloadPDFUtil } from './handleDownloadPDF'
 
 type GroupTab = 'crosstable' | 'matches' | 'players'
 
@@ -42,6 +41,7 @@ export default function GroupClient({
 	settings = DEFAULT_SETTINGS,
 	onSettingsChange,
 	publicGroupPath,
+	clubLogoUrl = null,
 }: {
 	groupData: GroupResponse[]
 	isLoading: boolean
@@ -58,6 +58,7 @@ export default function GroupClient({
 		immediate?: boolean
 	) => void
 	publicGroupPath?: string
+	clubLogoUrl?: string | null
 }) {
 	const t = useTranslations('TournamentGroup')
 	const tGlobal = useTranslations('Global')
@@ -65,7 +66,7 @@ export default function GroupClient({
 	const [activeTab, setActiveTab] = useState<GroupTab>('crosstable')
 	const [primaryPreview, setPrimaryPreview] = useState<string | null>(null)
 	const [secondaryPreview, setSecondaryPreview] = useState<string | null>(null)
-	const pdfRef = useRef<HTMLDivElement>(null)
+	const [downloadingPdf, setDownloadingPdf] = useState(false)
 
 	const primaryColor = primaryPreview ?? settings.primary_color
 	const secondaryColor = secondaryPreview ?? settings.secondary_color
@@ -78,8 +79,22 @@ export default function GroupClient({
 	const matches = groupEntry?.matches ?? []
 
 	const handleDownloadPDF = async () => {
-		if (pdfRef.current) {
-			await handleDownloadPDFUtil(pdfRef.current, groupName || 'Group')
+		if (downloadingPdf) return
+		setDownloadingPdf(true)
+		try {
+			const blob = await groupService.downloadGroupPDF(groupId, locale)
+			const url = URL.createObjectURL(blob)
+			const a = document.createElement('a')
+			a.href = url
+			a.download = `Group_${groupName || 'Group'}.pdf`
+			document.body.appendChild(a)
+			a.click()
+			a.remove()
+			setTimeout(() => URL.revokeObjectURL(url), 1000)
+		} catch (err) {
+			console.error('Error downloading PDF:', err)
+		} finally {
+			setDownloadingPdf(false)
 		}
 	}
 
@@ -151,14 +166,17 @@ export default function GroupClient({
 								{t('buttons.add_players')}
 							</DsButton>
 						</Link>
-						<DsButton onClick={handleDownloadPDF}>
-							<Printer className='size-4' />
+						<DsButton onClick={handleDownloadPDF} disabled={downloadingPdf}>
+							{downloadingPdf ? (
+								<LoaderCircle className='size-4 animate-spin' />
+							) : (
+								<Printer className='size-4' />
+							)}
 							{t('buttons.export_pdf')}
 						</DsButton>
 						<DriveExportButton
 							groupId={groupId}
 							tournamentId={tournamentId}
-							getExportRoot={() => pdfRef.current}
 						/>
 					</div>
 				)}
@@ -196,6 +214,7 @@ export default function GroupClient({
 					primaryWinners={settings.primary_winners}
 					secondaryColor={secondaryColor}
 					secondaryWinners={settings.secondary_winners}
+					clubLogoUrl={clubLogoUrl}
 				/>
 			)}
 
@@ -315,19 +334,6 @@ export default function GroupClient({
 						</div>
 					</div>
 				</section>
-			)}
-
-			{!readOnly && (
-				<GroupExportSheet
-					exportRef={pdfRef}
-					tournamentName={tournamentName}
-					groupData={groupEntry}
-					settings={{
-						...settings,
-						primary_color: primaryColor,
-						secondary_color: secondaryColor,
-					}}
-				/>
 			)}
 		</div>
 	)

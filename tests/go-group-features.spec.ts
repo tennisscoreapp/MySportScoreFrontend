@@ -107,3 +107,47 @@ test('PDF export: downloads a valid PDF for the group', async ({ page }) => {
 
 	expect(pageErrors).toEqual([])
 })
+
+test('Club logo: uploads in Settings, renders in crosstable diagonals, and removes cleanly', async ({
+	page,
+}) => {
+	requireLocalE2E()
+	test.setTimeout(90_000)
+
+	const pageErrors: string[] = []
+	page.on('pageerror', error => pageErrors.push(error.message))
+
+	await signIn(page)
+	await page.goto(`${e2eConfig.base}/en/settings`)
+	await expect(page.getByRole('heading', { name: 'Club logo' })).toBeVisible()
+
+	// 1x1 PNG bytes
+	const tinyPng = Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+		'base64'
+	)
+	const uploaded = page.waitForResponse(
+		r => r.request().method() === 'PUT' && r.url().endsWith('/api/v1/club/logo')
+	)
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'club-logo.png',
+		mimeType: 'image/png',
+		buffer: tinyPng,
+	})
+	expect((await uploaded).status()).toBe(200)
+	await expect(page.getByText('Club logo saved')).toBeVisible()
+
+	await page.goto(groupURL())
+	await expect(page.locator('td.diag img.diag-logo').first()).toBeVisible()
+
+	await page.goto(`${e2eConfig.base}/en/settings`)
+	const removed = page.waitForResponse(
+		r =>
+			r.request().method() === 'DELETE' && r.url().endsWith('/api/v1/club/logo')
+	)
+	await page.getByRole('button', { name: 'Remove', exact: true }).click()
+	expect((await removed).status()).toBe(204)
+	await expect(page.getByText('Club logo removed')).toBeVisible()
+
+	expect(pageErrors).toEqual([])
+})

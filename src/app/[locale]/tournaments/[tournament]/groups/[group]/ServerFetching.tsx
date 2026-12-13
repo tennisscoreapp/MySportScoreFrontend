@@ -2,6 +2,7 @@
 import { GroupSkeleton } from '@/components/Skeletons/PageSkeletons'
 import GroupClient from '@/components/Group/GroupClient';
 import { useDeleteMatchMutation } from '@/hooks/mutations/useDeleteMatchMutation';
+import { useClubLogoQuery } from '@/hooks/queries/useClubLogoQuery';
 import { useFetchGroupQuery } from '@/hooks/queries/useFetchGroupQuery';
 import { useFetchTournamentQuery } from '@/hooks/queries/useFetchTournamentQuery';
 import { useGroupSettings } from '@/hooks/useGroupSettings';
@@ -20,6 +21,7 @@ function ServerFetching({ params }: { params: Params }) {
 	const { data: groupData, isLoading, error } = useFetchGroupQuery(groupId);
 	const { data: tournamentData, isLoading: isLoadingTournament } =
 		useFetchTournamentQuery(tournamentId);
+	const { data: clubLogo } = useClubLogoQuery();
 	const deleteMatchMutation = useDeleteMatchMutation(groupId, queryClient);
 	const { settings, update } = useGroupSettings(
 		groupId,
@@ -52,6 +54,7 @@ function ServerFetching({ params }: { params: Params }) {
 			publicGroupPath={
 				publicToken ? publicPath(locale, publicToken, groupId) : undefined
 			}
+			clubLogoUrl={clubLogo?.logo_url ?? null}
 		/>
 	);
 }

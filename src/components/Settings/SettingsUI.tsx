@@ -1,4 +1,5 @@
 import { DsButton } from '@/components/ds'
+import ClubLogoSettings from '@/components/Settings/ClubLogoSettings'
 import Navbar from '@/components/ui/Navbar'
 import {
 	Select,
@@ -79,6 +80,8 @@ export default function SettingsUI({
 						</div>
 					</div>
 				</div>
+
+				<ClubLogoSettings />
 
 				<div className='mt-6'>
 					<Link href='/tournaments'>

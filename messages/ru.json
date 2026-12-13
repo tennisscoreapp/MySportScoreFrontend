@@ -1,47 +1,4 @@
 {
-	"Index": {
-		"header": {
-			"subtitle": "Админ панель"
-		},
-		"title": "Главная",
-		"description_1": "Добро пожаловать в систему управления турнирами",
-		"description_2": "Здесь вы можете создать новый турнир, просматривать и редактировать существующие турниры и настраивать систему",
-		"quick_actions": {
-			"title": "Быстрые действия",
-			"create_tournament": {
-				"title": "Создать новый турнир",
-				"description": "Настроить новый турнир с группами и участниками"
-			},
-			"tournament_management": {
-				"title": "Управление турнирами",
-				"description": "Просмотр и редактирование существующих турниров"
-			},
-			"system_settings": {
-				"title": "Настройки системы",
-				"description": "Конфигурация приложения и параметры"
-			}
-		}
-	},
-	"Auth": {
-		"login": {
-			"title": "Вход в систему",
-			"email": "Email",
-			"password": "Пароль",
-			"enter": "Войти",
-			"enter_loading": "Вход..."
-		},
-		"validation": {
-			"email_required": "Email обязателен",
-			"email_invalid": "Неверный формат email",
-			"password_required": "Пароль обязателен",
-			"password_min_length": "Пароль должен содержать минимум 6 символов"
-		}
-	},
-	"Restricted": {
-		"title": "Ограниченная страница",
-		"description": "У вас нет доступа к этой странице",
-		"back_to_tournaments": "Назад к турнирам"
-	},
 	"Tournaments": {
 		"scoring_format": "Формат счёта",
 		"format_tennis": "Большой теннис · до двух выигранных сетов",
@@ -362,47 +319,5 @@
 			"first_player_required": "Имя игрока обязательно",
 			"email_invalid": "Неверный email адрес"
 		}
-	},
-	"Global": {
-		"navbar": {
-			"tournaments": "Турниры",
-			"account_menu": "Меню аккаунта",
-			"language": "Язык",
-			"settings": "Настройки",
-			"logout": "Выйти",
-			"login": "Войти"
-		},
-		"loading": "Загрузка...",
-		"error": "Ошибка",
-		"delete": "Удалить",
-		"edit": "Редактировать",
-		"create": "Создать",
-		"cancel": "Отмена",
-		"save": "Сохранить",
-		"close": "Закрыть"
-	},
-	"Settings": {
-		"title": "Настройки",
-		"description": "Настройте параметры приложения",
-		"back": "Вернуться",
-		"language": {
-			"title": "Язык интерфейса",
-			"description": "Выберите язык для отображения интерфейса",
-			"russian": "Русский",
-			"english": "English",
-			"loading": "Загрузка нового языка..."
-		},
-		"info": {
-			"title": "Информация",
-			"description": "Изменение языка применится сразу же. Все интерфейсы будут переведены на выбранный язык."
-		},
-		"save_success": "Настройки сохранены"
-	},
-	"PublicPages": {
-		"loading": "Загрузка...",
-		"unavailable_title": "Страница недоступна",
-		"unavailable_description": "Ссылка может быть неверной, или организатор закрыл доступ к результатам.",
-		"link_copied": "Ссылка скопирована",
-		"copy_manually": "Скопируйте ссылку:"
 	}
 }
