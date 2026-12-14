@@ -16,12 +16,12 @@ test('Public link: read-only standings and unknown token handling', async ({
 	const tournamentResponsePromise = page.waitForResponse(
 		response =>
 			response.request().method() === 'GET' &&
-			response.url().endsWith(`/api/v1/tournaments/${e2eConfig.tournamentId}`)
+			response.url().endsWith(`/api/v2/tournaments/${e2eConfig.tournamentId}`)
 	)
 	await page.goto(groupURL())
 	const tournamentResponse = await tournamentResponsePromise
 	expect(tournamentResponse.status()).toBe(200)
-	const [tournament] = await tournamentResponse.json()
+	const { tournament } = await tournamentResponse.json()
 	const token: string = tournament.public_token
 	expect(token).toBeTruthy()
 

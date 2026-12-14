@@ -1,17 +1,27 @@
 'use client'
 
-import { DsButton } from '@/components/ds'
+import { DsButton, SportIcon } from '@/components/ds'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useCreateTournamentMutation } from '@/hooks/mutations/useCreateTournamentMutation'
-import { useAuth } from '@/shared/contexts/AuthContext'
+import { useV2CreateTournamentMutation } from '@/hooks/mutations/useV2Mutations'
+import { FormatCode, ParticipantKind, SportCode } from '@/lib/api/types'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 
+const SPORTS: { code: SportCode; format: FormatCode; pairsOnly?: boolean }[] = [
+	{ code: 'tennis', format: 'tennis.bo3.v1' },
+	{ code: 'table_tennis', format: 'table_tennis.bo5.v1' },
+	{ code: 'padel', format: 'padel.bo3.v1', pairsOnly: true },
+	{ code: 'badminton', format: 'badminton.bo3.v1' },
+	{ code: 'squash', format: 'squash.bo5.v1' },
+	{ code: 'pickleball', format: 'pickleball.bo3.v1' },
+]
+
 interface TournamentForm {
-	scoring_mode: 'tennis' | 'legacy'
+	sport: SportCode
+	participant_kind: ParticipantKind
 	name: string
 	year: number
 	start_date: string
@@ -20,17 +30,19 @@ interface TournamentForm {
 
 export default function CreateTournament() {
 	const router = useRouter()
-	const { user } = useAuth()
 	const t = useTranslations('Tournaments')
+	const tSports = useTranslations('Sports')
 	const currentYear = new Date().getFullYear()
 	const {
 		register,
 		handleSubmit,
 		formState: { errors, isSubmitting },
 		watch,
+		setValue,
 	} = useForm<TournamentForm>({
 		defaultValues: {
-			scoring_mode: 'tennis',
+			sport: 'tennis',
+			participant_kind: 'singles',
 			name: '',
 			year: currentYear,
 			start_date: '',
@@ -39,17 +51,28 @@ export default function CreateTournament() {
 		mode: 'onChange',
 	})
 
+	const selectedSport = watch('sport')
+	const selectedParticipant = watch('participant_kind')
 	const startDate = watch('start_date')
-	const mutation = useCreateTournamentMutation(router)
+	const sportMeta =
+		SPORTS.find(s => s.code === selectedSport) ?? SPORTS[0]
 
-	const onSubmit = (data: TournamentForm) => {
-		mutation.mutate({
-			...data,
-			user_id: user?.id ?? 0,
-			status: 'active',
-			created_at: new Date().toISOString(),
-			id: 0,
-		})
+	const mutation = useV2CreateTournamentMutation()
+
+	const onSubmit = async (data: TournamentForm) => {
+		try {
+			const res = await mutation.mutateAsync({
+				name: data.name,
+				year: data.year,
+				start_date: data.start_date,
+				end_date: data.end_date || null,
+				sport: data.sport,
+				participant_kind: sportMeta.pairsOnly ? 'pairs' : data.participant_kind,
+			})
+			router.push(`/tournaments/${res.id}`)
+		} catch {
+			// mutation.isError renders the inline error below
+		}
 	}
 
 	return (
@@ -67,18 +90,80 @@ export default function CreateTournament() {
 			</h1>
 
 			<form onSubmit={handleSubmit(onSubmit)} className='space-y-5'>
-				<div className='space-y-1.5'>
-					<Label htmlFor='scoring_mode' className='text-[14px] font-semibold'>
-						{t('scoring_format')}
+				<div className='space-y-2'>
+					<Label className='text-[14px] font-semibold'>
+						{tSports('label')}
 					</Label>
-					<select
-						id='scoring_mode'
-						{...register('scoring_mode')}
-						className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
-					>
-						<option value='tennis'>{t('format_tennis')}</option>
-						<option value='legacy'>{t('format_legacy')}</option>
-					</select>
+					<div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+						{SPORTS.map(s => {
+							const active = selectedSport === s.code
+							return (
+								<button
+									key={s.code}
+									type='button'
+									onClick={() => {
+										setValue('sport', s.code)
+										if (s.pairsOnly) setValue('participant_kind', 'pairs')
+									}}
+									className={`flex items-center gap-2 rounded-[6px] border px-3 py-2.5 text-left text-[14px] font-semibold transition-colors ${
+										active
+											? 'border-cobalt bg-cobalt-wash text-cobalt'
+											: 'border-rule bg-paper text-ink hover:bg-wash'
+									}`}
+								>
+									<SportIcon
+										sport={s.code}
+										className={`size-4 shrink-0 ${active ? 'text-cobalt' : 'text-graphite'}`}
+									/>
+									<span className='truncate'>
+										{tSports(`names.${s.code}`)}
+									</span>
+								</button>
+							)
+						})}
+					</div>
+				</div>
+
+				<div className='rounded-[6px] border border-rule bg-wash px-3.5 py-2.5'>
+					<div className='text-[12px] font-semibold text-graphite'>
+						{tSports('format_label')}
+					</div>
+					<div className='mt-0.5 text-[14px] font-semibold text-ink'>
+						{tSports(`formats.${sportMeta.format}`)}
+					</div>
+				</div>
+
+				<div className='space-y-1.5'>
+					<Label className='text-[14px] font-semibold'>
+						{tSports('participants_label')}
+					</Label>
+					<div className='grid grid-cols-2 gap-2'>
+						{(['singles', 'pairs'] as const).map(kind => {
+							const locked = Boolean(sportMeta.pairsOnly && kind === 'singles')
+							const active =
+								(sportMeta.pairsOnly ? 'pairs' : selectedParticipant) === kind
+							return (
+								<button
+									key={kind}
+									type='button'
+									disabled={locked}
+									onClick={() => setValue('participant_kind', kind)}
+									className={`rounded-[6px] border px-3 py-2 text-[14px] font-semibold transition-colors ${
+										active
+											? 'border-cobalt bg-cobalt-wash text-cobalt'
+											: 'border-rule bg-paper text-ink hover:bg-wash'
+									} ${locked ? 'cursor-not-allowed opacity-45' : ''}`}
+								>
+									{tSports(kind)}
+								</button>
+							)
+						})}
+					</div>
+					{sportMeta.pairsOnly && (
+						<p className='text-[12px] text-graphite'>
+							{tSports('padel_pairs_only')}
+						</p>
+					)}
 				</div>
 
 				<div className='space-y-1.5'>
@@ -88,7 +173,9 @@ export default function CreateTournament() {
 					<Input
 						id='name'
 						type='text'
-						className={errors.name ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'}
+						className={
+							errors.name ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
+						}
 						{...register('name', {
 							required: t('create_tournament_form.validation.name_required'),
 							minLength: {
@@ -109,18 +196,12 @@ export default function CreateTournament() {
 					<Input
 						id='year'
 						type='number'
-						min={currentYear}
-						className={errors.year ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'}
+						min={currentYear - 1}
+						className={
+							errors.year ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
+						}
 						{...register('year', {
 							required: t('create_tournament_form.validation.year_required'),
-							min: {
-								value: currentYear,
-								message: t('create_tournament_form.validation.year_min'),
-							},
-							max: {
-								value: currentYear + 10,
-								message: t('create_tournament_form.validation.year_max'),
-							},
 							valueAsNumber: true,
 						})}
 					/>
@@ -138,7 +219,9 @@ export default function CreateTournament() {
 							id='start_date'
 							type='date'
 							className={
-								errors.start_date ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
+								errors.start_date
+									? 'h-11 border-red-lead sm:h-10'
+									: 'h-11 sm:h-10'
 							}
 							{...register('start_date', {
 								required: t(
@@ -164,11 +247,8 @@ export default function CreateTournament() {
 								errors.end_date ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
 							}
 							{...register('end_date', {
-								required: t(
-									'create_tournament_form.validation.end_date_required'
-								),
 								validate: value => {
-									if (startDate && value < startDate) {
+									if (value && startDate && value < startDate) {
 										return t(
 											'create_tournament_form.validation.end_date_after_start_date'
 										)

@@ -1,7 +1,13 @@
 'use client'
 import { CyrillicText, DsPlaceMark, PlaceZone } from '@/components/ds'
-import { Match, Player, PlayerStanding } from '@/interfaces/groupInterfaces'
-import { calculatePlayerStats, sortPlayers } from '@/utils/sortGroupTable'
+import { FORMAT_META } from '@/lib/api/sports'
+import {
+	FormatCode,
+	SportCode,
+	V2Entry,
+	V2Match,
+	V2Standing,
+} from '@/lib/api/types'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Fragment, useState } from 'react'
@@ -49,28 +55,44 @@ function zoneForRank(
 }
 
 function findMatchBetween(
-	matches: Match[],
-	p1Id: number,
-	p2Id: number
-): Match | undefined {
-	return matches.find(
-		m =>
-			(m.player1_id === p1Id && m.player2_id === p2Id) ||
-			(m.player1_id === p2Id && m.player2_id === p1Id)
-	)
+	matches: V2Match[],
+	e1Id: number,
+	e2Id: number
+): V2Match | undefined {
+	return matches.find(m => {
+		const a = m.sides[0]?.entry_id
+		const b = m.sides[1]?.entry_id
+		return (a === e1Id && b === e2Id) || (a === e2Id && b === e1Id)
+	})
 }
 
-function renderSetDetails(match: Match, rowPlayerId: number) {
-	const isP1 = match.player1_id === rowPlayerId
-	return match.sets.map((set, idx) => {
-		const a = isP1 ? set.player1_games : set.player2_games
-		const b = isP1 ? set.player2_games : set.player1_games
-		const tbA = isP1 ? set.tiebreak_player1 : set.tiebreak_player2
-		const tbB = isP1 ? set.tiebreak_player2 : set.tiebreak_player1
-		const loserTb =
-			tbA != null && tbB != null ? Math.min(tbA, tbB) : null
+function renderSegmentDetails(
+	match: V2Match,
+	rowEntryId: number,
+	isPointsSport: boolean,
+	walkoverLabel: string
+) {
+	if (match.decision === 'walkover') {
+		return <span>{walkoverLabel}</span>
+	}
+	const isSide1 = match.sides[0]?.entry_id === rowEntryId
+	return match.segments.map((seg, idx) => {
+		const a = isSide1 ? seg.score1 : seg.score2
+		const b = isSide1 ? seg.score2 : seg.score1
+		const tbA = isSide1 ? seg.tie1 : seg.tie2
+		const tbB = isSide1 ? seg.tie2 : seg.tie1
+		const loserTb = tbA != null && tbB != null ? Math.min(tbA, tbB) : null
+		if (isPointsSport) {
+			const shortVal = a > b ? `${b}` : `${MINUS}${a}`
+			return (
+				<Fragment key={seg.number}>
+					{idx > 0 && ', '}
+					<span>{shortVal}</span>
+				</Fragment>
+			)
+		}
 		return (
-			<Fragment key={set.set_number}>
+			<Fragment key={seg.number}>
 				{idx > 0 && ' '}
 				<span>
 					{a}:{b}
@@ -82,9 +104,11 @@ function renderSetDetails(match: Match, rowPlayerId: number) {
 }
 
 export interface CrosstableAProps {
-	players: Player[]
-	matches: Match[]
-	standings?: PlayerStanding[]
+	entries: V2Entry[]
+	matches: V2Match[]
+	standings: V2Standing[]
+	sport?: SportCode
+	format?: FormatCode
 	tournamentId?: string
 	groupId?: string
 	readOnly?: boolean
@@ -92,17 +116,16 @@ export interface CrosstableAProps {
 	primaryWinners?: number
 	secondaryColor?: string
 	secondaryWinners?: number
-	/** Club logo URL rendered inside diagonal cells; falls back to clubLabel text. */
 	clubLogoUrl?: string | null
 	clubLabel?: string
-	/** Force wide desktop layout (optional). */
-	forceWide?: boolean
 }
 
 export default function CrosstableA({
-	players,
+	entries,
 	matches,
 	standings,
+	sport = 'tennis',
+	format = 'tennis.bo3.v1',
 	tournamentId,
 	groupId,
 	readOnly = false,
@@ -112,37 +135,61 @@ export default function CrosstableA({
 	secondaryWinners = 0,
 	clubLogoUrl = null,
 	clubLabel = 'Locomotiv-777',
-	forceWide = false,
 }: CrosstableAProps) {
 	const t = useTranslations('TournamentGroup')
+	const tSports = useTranslations('Sports')
 	const locale = useLocale()
 	const router = useRouter()
 	const [hoverCell, setHoverCell] = useState<[number, number] | null>(null)
 
-	const sorted = sortPlayers(players, matches, standings)
-	const rows = sorted.map((player, idx) => {
-		const stats =
-			standings?.find(row => row.player_id === player.id) ??
-			calculatePlayerStats(player.id, matches)
-		const fullName = `${player.first_name} ${player.last_name}`.trim()
-		return {
-			rank: idx + 1,
-			player,
-			fullName,
-			stats,
-		}
-	})
+	const meta = FORMAT_META[format] ?? FORMAT_META['tennis.bo3.v1']
+	const isPointsSport = meta.engine === 'points_in_games'
+	const segmentsHeader = tSports(`headers.${meta.segmentUnit}`)
+	const pointsHeader =
+		meta.pointUnit === 'point'
+			? tSports('headers.point')
+			: tSports('headers.game_point')
+
+	const entryMap = new Map<number, V2Entry>()
+	for (const e of entries) entryMap.set(e.id, e)
+
+	const seen = new Set<number>()
+	const rows: { rank: number; entry: V2Entry; stats: V2Standing }[] = []
+	for (const st of standings) {
+		const entry = entryMap.get(st.entry_id)
+		if (!entry) continue
+		seen.add(entry.id)
+		rows.push({ rank: rows.length + 1, entry, stats: st })
+	}
+	for (const entry of entries) {
+		if (seen.has(entry.id)) continue
+		rows.push({
+			rank: rows.length + 1,
+			entry,
+			stats: {
+				entry_id: entry.id,
+				matches_played: 0,
+				matches_won: 0,
+				segments_won: 0,
+				segments_lost: 0,
+				segments_difference: 0,
+				points_won: 0,
+				points_lost: 0,
+				points_difference: 0,
+			},
+		})
+	}
 
 	const editable = !readOnly && Boolean(tournamentId && groupId)
 	const diagColors = resolvePrimaryCellColor(primaryColor)
 
-	const openCell = (rowPlayer: Player, colPlayer: Player, match?: Match) => {
+	const openCell = (rowEntry: V2Entry, colEntry: V2Entry, match?: V2Match) => {
 		if (!editable || !tournamentId || !groupId) return
 		const base = `/tournaments/${tournamentId}/groups/${groupId}`
 		if (match) {
 			router.push(`${base}/${match.id}`)
 		} else {
-			router.push(`${base}/addmatch?p1=${rowPlayer.id}&p2=${colPlayer.id}`)
+			router.push(`${base}/addmatch?p1=${rowEntry.id}&p2=${colEntry.id}`)
 		}
 	}
 
@@ -155,7 +202,10 @@ export default function CrosstableA({
 	}
 
 	return (
-		<div className={forceWide ? 'xt' : `xt ${editable ? 'editable' : ''}`}>
+		<div
+			className={`xt ${editable ? 'editable' : ''} ${isPointsSport ? 'points-sport' : ''}`}
+			data-sport={sport}
+		>
 			<div className='scroller'>
 				<table onMouseLeave={() => setHoverCell(null)}>
 					<thead>
@@ -163,16 +213,26 @@ export default function CrosstableA({
 							<th className='h-place'>{t('table_headers.place')}</th>
 							<th className='h-name'>{t('table_headers.player')}</th>
 							{rows.map(r => (
-								<th key={r.player.id} className='h-c' title={r.fullName}>
+								<th
+									key={r.entry.id}
+									className='h-c'
+									title={r.entry.display_name}
+								>
 									{r.rank}
 								</th>
 							))}
-							<th className='h-tot g desktop-tot'>{t('table_headers.played')}</th>
-							<th className='h-tot desktop-tot'>{t('table_headers.won')}</th>
-							<th className='h-tot desktop-tot'>{t('table_headers.sets')}</th>
-							<th className='h-tot desktop-tot'>{t('table_headers.diff')}</th>
-							<th className='h-tot desktop-tot'>{t('table_headers.games')}</th>
-							<th className='h-tot desktop-tot'>{t('table_headers.diff')}</th>
+							<th className='h-tot g'>
+								<span className='full'>{t('table_headers.played')}</span>
+								<span className='abbr'>{t('table_headers.played_short')}</span>
+							</th>
+							<th className='h-tot'>
+								<span className='full'>{t('table_headers.won')}</span>
+								<span className='abbr'>{t('table_headers.won_short')}</span>
+							</th>
+							<th className='h-tot'>{segmentsHeader}</th>
+							<th className='h-tot'>{t('table_headers.diff')}</th>
+							<th className='h-tot'>{pointsHeader}</th>
+							<th className='h-tot'>{t('table_headers.diff')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -187,7 +247,7 @@ export default function CrosstableA({
 							const rowHl = hoverCell?.[0] === ri
 
 							return (
-								<tr key={row.player.id} className={rowHl ? 'hl' : undefined}>
+								<tr key={row.entry.id} className={rowHl ? 'hl' : undefined}>
 									<td className='place'>
 										<DsPlaceMark
 											place={row.rank}
@@ -195,14 +255,19 @@ export default function CrosstableA({
 											customColor={customColor}
 										/>
 									</td>
-									<td className='name'>
-										<CyrillicText text={row.fullName} pageLocale={locale} />
+									<td className='name' title={row.entry.display_name}>
+										<span className='name-text'>
+											<CyrillicText
+												text={row.entry.display_name}
+												pageLocale={locale}
+											/>
+										</span>
 									</td>
 									{rows.map((col, ci) => {
 										if (ri === ci) {
 											return (
 												<td
-													key={col.player.id}
+													key={col.entry.id}
 													className='c diag'
 													style={
 														diagColors.bg
@@ -235,8 +300,8 @@ export default function CrosstableA({
 										}
 										const match = findMatchBetween(
 											matches,
-											row.player.id,
-											col.player.id
+											row.entry.id,
+											col.entry.id
 										)
 										const isHot =
 											hoverCell?.[0] === ri && hoverCell?.[1] === ci
@@ -247,20 +312,20 @@ export default function CrosstableA({
 										if (!match) {
 											return (
 												<td
-													key={col.player.id}
+													key={col.entry.id}
 													tabIndex={editable ? 0 : undefined}
 													role={editable ? 'button' : undefined}
 													aria-label={
 														editable
-															? `${row.fullName} vs ${col.fullName}`
+															? `${row.entry.display_name} vs ${col.entry.display_name}`
 															: undefined
 													}
 													onMouseEnter={() => setHoverCell([ri, ci])}
-													onClick={() => openCell(row.player, col.player)}
+													onClick={() => openCell(row.entry, col.entry)}
 													onKeyDown={e => {
 														if (e.key === 'Enter' || e.key === ' ') {
 															e.preventDefault()
-															openCell(row.player, col.player)
+															openCell(row.entry, col.entry)
 														}
 													}}
 													className={`c empty ${colHl ? 'hl' : ''} ${isMirror ? 'mirror' : ''} ${isHot ? 'hot' : ''}`}
@@ -271,29 +336,38 @@ export default function CrosstableA({
 											)
 										}
 
-										const isP1 = match.player1_id === row.player.id
+										const isSide1 = match.sides[0]?.entry_id === row.entry.id
+										const won =
+											match.winner_side != null &&
+											((match.winner_side === 1 && isSide1) ||
+												(match.winner_side === 2 && !isSide1))
+
 										let mySets = 0
 										let oppSets = 0
-										for (const s of match.sets) {
-											const a = isP1 ? s.player1_games : s.player2_games
-											const b = isP1 ? s.player2_games : s.player1_games
-											if (a > b) mySets++
-											else if (b > a) oppSets++
+										if (match.decision === 'walkover') {
+											mySets = won ? meta.segmentsToWin : 0
+											oppSets = won ? 0 : meta.segmentsToWin
+										} else {
+											for (const s of match.segments) {
+												const a = isSide1 ? s.score1 : s.score2
+												const b = isSide1 ? s.score2 : s.score1
+												if (a > b) mySets++
+												else if (b > a) oppSets++
+											}
 										}
-										const won = match.winner_id === row.player.id
 
 										return (
 											<td
-												key={col.player.id}
+												key={col.entry.id}
 												tabIndex={editable ? 0 : undefined}
 												role={editable ? 'button' : undefined}
-												aria-label={`${row.fullName} vs ${col.fullName}: ${mySets}:${oppSets}`}
+												aria-label={`${row.entry.display_name} vs ${col.entry.display_name}: ${mySets}:${oppSets}`}
 												onMouseEnter={() => setHoverCell([ri, ci])}
-												onClick={() => openCell(row.player, col.player, match)}
+												onClick={() => openCell(row.entry, col.entry, match)}
 												onKeyDown={e => {
 													if (e.key === 'Enter' || e.key === ' ') {
 														e.preventDefault()
-														openCell(row.player, col.player, match)
+														openCell(row.entry, col.entry, match)
 													}
 												}}
 												className={`c ${won ? 'win' : 'loss'} ${colHl ? 'hl' : ''} ${isMirror ? 'mirror' : ''} ${isHot ? 'hot' : ''}`}
@@ -301,35 +375,37 @@ export default function CrosstableA({
 												<span className='sc'>
 													{mySets}:{oppSets}
 												</span>
-												{match.sets.length > 0 && (
+												{(match.segments.length > 0 ||
+													match.decision === 'walkover') && (
 													<span className='det'>
-														{renderSetDetails(match, row.player.id)}
+														{renderSegmentDetails(
+															match,
+															row.entry.id,
+															isPointsSport,
+															tSports('walkover_short')
+														)}
 													</span>
 												)}
 											</td>
 										)
 									})}
-									<td className='tot g desktop-tot'>
-										{row.stats.matchesPlayed}
-									</td>
-									<td className='tot lead desktop-tot'>
-										{row.stats.matchesWon}
-									</td>
-									<td className='tot desktop-tot'>
-										{row.stats.setsWon}–{row.stats.setsLost}
+									<td className='tot g'>{row.stats.matches_played}</td>
+									<td className='tot lead'>{row.stats.matches_won}</td>
+									<td className='tot'>
+										{row.stats.segments_won}–{row.stats.segments_lost}
 									</td>
 									<td
-										className={`tot desktop-tot ${row.stats.setsDifference < 0 ? 'neg' : ''}`}
+										className={`tot ${row.stats.segments_difference < 0 ? 'neg' : ''}`}
 									>
-										{formatDiff(row.stats.setsDifference)}
+										{formatDiff(row.stats.segments_difference)}
 									</td>
-									<td className='tot desktop-tot'>
-										{row.stats.gamesWon}–{row.stats.gamesLost}
+									<td className='tot'>
+										{row.stats.points_won}–{row.stats.points_lost}
 									</td>
 									<td
-										className={`tot desktop-tot ${row.stats.gamesDifference < 0 ? 'neg' : ''}`}
+										className={`tot ${row.stats.points_difference < 0 ? 'neg' : ''}`}
 									>
-										{formatDiff(row.stats.gamesDifference)}
+										{formatDiff(row.stats.points_difference)}
 									</td>
 								</tr>
 							)
@@ -337,78 +413,6 @@ export default function CrosstableA({
 					</tbody>
 				</table>
 			</div>
-
-			{!forceWide && (
-				<div className='totals-narrow'>
-					<table>
-						<thead>
-							<tr>
-								<th className='h-place'>{t('table_headers.place')}</th>
-								<th className='h-name'>{t('table_headers.player')}</th>
-								<th className='h-tot'>
-									<span className='full'>{t('table_headers.played')}</span>
-									<span className='abbr'>{t('table_headers.played_short')}</span>
-								</th>
-								<th className='h-tot'>
-									<span className='full'>{t('table_headers.won')}</span>
-									<span className='abbr'>{t('table_headers.won_short')}</span>
-								</th>
-								<th className='h-tot'>{t('table_headers.sets')}</th>
-								<th className='h-tot'>{t('table_headers.diff')}</th>
-								<th className='h-tot'>{t('table_headers.games')}</th>
-								<th className='h-tot'>{t('table_headers.diff')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{rows.map(row => {
-								const zone = zoneForRank(
-									row.rank,
-									primaryWinners,
-									secondaryWinners
-								)
-								const customColor =
-									zone === 'primary'
-										? primaryColor
-										: zone === 'secondary'
-											? secondaryColor
-											: undefined
-								return (
-									<tr key={row.player.id}>
-										<td className='place'>
-											<DsPlaceMark
-												place={row.rank}
-												zone={zone}
-												customColor={customColor}
-											/>
-										</td>
-										<td className='name'>
-											<CyrillicText text={row.fullName} pageLocale={locale} />
-										</td>
-										<td className='tot'>{row.stats.matchesPlayed}</td>
-										<td className='tot lead'>{row.stats.matchesWon}</td>
-										<td className='tot'>
-											{row.stats.setsWon}–{row.stats.setsLost}
-										</td>
-										<td
-											className={`tot ${row.stats.setsDifference < 0 ? 'neg' : ''}`}
-										>
-											{formatDiff(row.stats.setsDifference)}
-										</td>
-										<td className='tot'>
-											{row.stats.gamesWon}–{row.stats.gamesLost}
-										</td>
-										<td
-											className={`tot ${row.stats.gamesDifference < 0 ? 'neg' : ''}`}
-										>
-											{formatDiff(row.stats.gamesDifference)}
-										</td>
-									</tr>
-								)
-							})}
-						</tbody>
-					</table>
-				</div>
-			)}
 
 			{(primaryWinners > 0 || secondaryWinners > 0) && (
 				<div className='mt-3 flex flex-wrap items-center gap-4 text-[14px] text-graphite'>

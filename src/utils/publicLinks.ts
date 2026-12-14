@@ -6,3 +6,12 @@ export function publicPath(locale: string, token: string, groupId?: string) {
 	const group = groupId ? `/groups/${groupId}` : ''
 	return `${prefix}/public/${token}${group}`
 }
+
+export function publicPlayoffPath(
+	locale: string,
+	token: string,
+	playoffId: string | number
+) {
+	const prefix = locale === routing.defaultLocale ? '' : `/${locale}`
+	return `${prefix}/public/${token}/playoffs/${playoffId}`
+}

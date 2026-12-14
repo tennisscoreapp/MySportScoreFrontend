@@ -1,18 +1,18 @@
 'use client'
 import { CyrillicText, DsButton } from '@/components/ds'
-import { Match } from '@/interfaces/groupInterfaces'
+import { V2Match } from '@/lib/api/types'
 import { formatDateDDMMYYYY } from '@/utils/dateutils/dateFormats'
-import { UseMutationResult } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 
 export interface GroupMatchesTabProps {
-	matches: Match[]
+	matches: V2Match[]
 	tournamentId: string
 	groupId: string
 	readOnly?: boolean
-	onDeleteMatch?: UseMutationResult<void, Error, number>
+	onDeleteMatch?: (matchId: number) => void
+	deleting?: boolean
 }
 
 export default function GroupMatchesTab({
@@ -21,18 +21,13 @@ export default function GroupMatchesTab({
 	groupId,
 	readOnly = false,
 	onDeleteMatch,
+	deleting = false,
 }: GroupMatchesTabProps) {
 	const t = useTranslations('TournamentGroup')
-	const tGlobal = useTranslations('Global')
+	const tSports = useTranslations('Sports')
 	const locale = useLocale()
 
-	const sorted = [...matches].sort(
-		(a, b) =>
-			new Date(b.match_date).getTime() - new Date(a.match_date).getTime() ||
-			b.id - a.id
-	)
-
-	if (sorted.length === 0) {
+	if (matches.length === 0) {
 		return (
 			<p className='py-8 text-[15px] text-graphite'>
 				{t('settings_panel.no_matches')}
@@ -40,79 +35,104 @@ export default function GroupMatchesTab({
 		)
 	}
 
-	const handleDelete = (id: number) => {
-		if (confirm(t('delete_match_confirmation'))) {
-			onDeleteMatch?.mutate(id)
-		}
-	}
-
 	return (
-		<div className='divide-y divide-rule border-y border-rule'>
-			{sorted.map(match => {
-				const p1 = `${match.player1_first_name} ${match.player1_last_name}`.trim()
-				const p2 = `${match.player2_first_name} ${match.player2_last_name}`.trim()
-				let s1 = 0
-				let s2 = 0
-				for (const set of match.sets) {
-					if (set.player1_games > set.player2_games) s1++
-					else if (set.player2_games > set.player1_games) s2++
-				}
-				const p1Won = match.winner_id === match.player1_id
-				const p2Won = match.winner_id === match.player2_id
+		<ul className='divide-y divide-rule border-y border-rule'>
+			{matches.map(match => {
+				const s1 = match.sides[0]
+				const s2 = match.sides[1]
+				const p1Won = match.winner_side === 1
+				const p2Won = match.winner_side === 2
+				const segStr =
+					match.decision === 'walkover'
+						? tSports('walkover_short')
+						: match.segments.map(s => `${s.score1}:${s.score2}`).join(' ')
 
 				return (
-					<div
+					<li
 						key={match.id}
-						className='flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between'
+						className='flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between'
 					>
-						<div className='flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-5'>
-							<span className='ds-num shrink-0 text-[13px] text-graphite sm:w-24'>
-								{formatDateDDMMYYYY(match.match_date)}
-							</span>
-							<div className='min-w-0 flex-1 text-[15px]'>
-								<span className={p1Won ? 'font-bold text-ink' : 'text-graphite'}>
-									<CyrillicText text={p1} pageLocale={locale} />
+						<div className='min-w-0 flex-1'>
+							<div className='flex flex-wrap items-baseline gap-x-2 text-[15px]'>
+								<span
+									className={
+										p1Won
+											? 'font-bold text-cobalt'
+											: 'font-semibold text-ink'
+									}
+								>
+									<CyrillicText
+										text={s1?.display_name ?? ''}
+										pageLocale={locale}
+									/>
 								</span>
-								<span className='mx-2 text-faint'>—</span>
-								<span className={p2Won ? 'font-bold text-ink' : 'text-graphite'}>
-									<CyrillicText text={p2} pageLocale={locale} />
+								<span className='text-graphite'>—</span>
+								<span
+									className={
+										p2Won
+											? 'font-bold text-cobalt'
+											: 'font-semibold text-ink'
+									}
+								>
+									<CyrillicText
+										text={s2?.display_name ?? ''}
+										pageLocale={locale}
+									/>
 								</span>
 							</div>
-							<div className='flex items-baseline gap-3'>
-								<span className='ds-cond ds-num text-[18px] font-bold text-cobalt'>
-									{s1}:{s2}
-								</span>
-								{match.sets.length > 0 && (
-									<span className='ds-cond ds-num text-[13px] text-graphite'>
-										{match.sets
-											.map(set => `${set.player1_games}:${set.player2_games}`)
-											.join('  ')}
-									</span>
+							<div className='ds-num mt-0.5 flex flex-wrap items-center gap-3 text-[13px] text-graphite'>
+								{match.match_date && (
+									<span>{formatDateDDMMYYYY(match.match_date)}</span>
 								)}
+								{segStr && <span className='ds-cond'>{segStr}</span>}
 							</div>
 						</div>
-						{!readOnly && (
-							<div className='flex shrink-0 items-center gap-1'>
-								<Link
-									href={`/tournaments/${tournamentId}/groups/${groupId}/${match.id}`}
-									aria-label={`${tGlobal('edit')} ${p1} — ${p2}`}
-									className='inline-grid size-9 place-items-center rounded-[6px] text-graphite hover:bg-wash hover:text-ink'
-								>
-									<Pencil className='size-4' />
-								</Link>
-								<DsButton
-									variant='danger'
-									aria-label={`${tGlobal('delete')} ${p1} — ${p2}`}
-									onClick={() => handleDelete(match.id)}
-									className='size-9 px-0'
-								>
-									<Trash2 className='size-4' />
-								</DsButton>
-							</div>
-						)}
-					</div>
+
+						<div className='flex items-center gap-3'>
+							<span className='ds-cond ds-num text-[20px] font-bold text-ink'>
+								<span className={p1Won ? 'text-cobalt' : 'text-graphite'}>
+									{s1?.segments_won ?? 0}
+								</span>
+								<span className='mx-0.5 text-graphite'>:</span>
+								<span className={p2Won ? 'text-cobalt' : 'text-graphite'}>
+									{s2?.segments_won ?? 0}
+								</span>
+							</span>
+
+							{!readOnly && (
+								<div className='flex items-center gap-1'>
+									<Link
+										href={`/tournaments/${tournamentId}/groups/${groupId}/${match.id}`}
+									>
+										<DsButton
+											variant='quiet'
+											aria-label={t('match_history.edit')}
+											className='size-9 px-0'
+										>
+											<Pencil className='size-4' />
+										</DsButton>
+									</Link>
+									{onDeleteMatch && (
+										<DsButton
+											variant='danger'
+											disabled={deleting}
+											aria-label={t('match_history.delete')}
+											className='size-9 px-0'
+											onClick={() => {
+												if (confirm(t('match_history.delete_confirmation'))) {
+													onDeleteMatch(match.id)
+												}
+											}}
+										>
+											<Trash2 className='size-4' />
+										</DsButton>
+									)}
+								</div>
+							)}
+						</div>
+					</li>
 				)
 			})}
-		</div>
+		</ul>
 	)
 }

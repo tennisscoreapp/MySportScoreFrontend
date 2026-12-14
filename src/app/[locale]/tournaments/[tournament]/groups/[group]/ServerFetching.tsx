@@ -1,52 +1,48 @@
-'use client';
+'use client'
+import GroupClient from '@/components/Group/GroupClient'
 import { GroupSkeleton } from '@/components/Skeletons/PageSkeletons'
-import GroupClient from '@/components/Group/GroupClient';
-import { useDeleteMatchMutation } from '@/hooks/mutations/useDeleteMatchMutation';
-import { useClubLogoQuery } from '@/hooks/queries/useClubLogoQuery';
-import { useFetchGroupQuery } from '@/hooks/queries/useFetchGroupQuery';
-import { useFetchTournamentQuery } from '@/hooks/queries/useFetchTournamentQuery';
-import { useGroupSettings } from '@/hooks/useGroupSettings';
-import { publicPath } from '@/utils/publicLinks';
-import { UseMutationResult, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
-import { Params } from 'next/dist/server/request/params';
+import { useV2MatchMutations } from '@/hooks/mutations/useV2Mutations'
+import { useClubLogoQuery } from '@/hooks/queries/useClubLogoQuery'
+import {
+	useV2GroupQuery,
+	useV2TournamentDetailQuery,
+} from '@/hooks/queries/useV2Queries'
+import { useGroupSettings } from '@/hooks/useGroupSettings'
+import { publicPath } from '@/utils/publicLinks'
+import { useLocale, useTranslations } from 'next-intl'
+import { Params } from 'next/dist/server/request/params'
 
 function ServerFetching({ params }: { params: Params }) {
-	const { group, tournament } = params;
-	const groupId = typeof group === 'string' ? group : String(group);
+	const { group, tournament } = params
+	const groupId = typeof group === 'string' ? group : String(group)
 	const tournamentId =
-		typeof tournament === 'string' ? tournament : String(tournament);
-	const queryClient = useQueryClient();
-	const locale = useLocale();
-	const { data: groupData, isLoading, error } = useFetchGroupQuery(groupId);
-	const { data: tournamentData, isLoading: isLoadingTournament } =
-		useFetchTournamentQuery(tournamentId);
-	const { data: clubLogo } = useClubLogoQuery();
-	const deleteMatchMutation = useDeleteMatchMutation(groupId, queryClient);
-	const { settings, update } = useGroupSettings(
-		groupId,
-		groupData?.[0]?.group_data?.group
-	);
+		typeof tournament === 'string' ? tournament : String(tournament)
+	const locale = useLocale()
+	const { data: groupData, isLoading, error } = useV2GroupQuery(groupId)
+	const { data: tournamentDetail, isLoading: isLoadingTournament } =
+		useV2TournamentDetailQuery(tournamentId)
+	const { data: clubLogo } = useClubLogoQuery()
+	const { deleteMatch } = useV2MatchMutations(groupId, tournamentId)
+	const { settings, update } = useGroupSettings(groupId, groupData?.settings)
 
-	const tTournament = useTranslations('TournamentGroup');
+	const tTournament = useTranslations('TournamentGroup')
 
 	if (isLoadingTournament) {
-		return <GroupSkeleton />;
+		return <GroupSkeleton />
 	}
-	if (!tournamentData) {
-		return <div>{tTournament('group_not_found')}</div>;
+	if (!tournamentDetail) {
+		return <div>{tTournament('group_not_found')}</div>
 	}
-	const publicToken = tournamentData[0]?.public_token;
+	const publicToken = tournamentDetail.tournament.public_token
 	return (
 		<GroupClient
 			groupId={groupId}
-			tournamentName={tournamentData[0]?.name ?? ''}
-			groupData={groupData || []}
+			tournamentName={tournamentDetail.tournament.name}
+			group={groupData}
 			isLoading={isLoading}
 			error={error ? error.message : null}
-			deleteMatchMutation={
-				deleteMatchMutation as UseMutationResult<void, Error, number>
-			}
+			onDeleteMatch={matchId => deleteMatch.mutate(matchId)}
+			deletingMatch={deleteMatch.isPending}
 			tournamentId={tournamentId}
 			backHref={`/tournaments/${tournamentId}`}
 			settings={settings}
@@ -56,7 +52,7 @@ function ServerFetching({ params }: { params: Params }) {
 			}
 			clubLogoUrl={clubLogo?.logo_url ?? null}
 		/>
-	);
+	)
 }
 
-export default ServerFetching;
+export default ServerFetching

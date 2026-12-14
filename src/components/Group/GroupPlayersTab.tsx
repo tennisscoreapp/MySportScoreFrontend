@@ -1,18 +1,18 @@
 'use client'
 import { CyrillicText } from '@/components/ds'
-import { Player } from '@/interfaces/groupInterfaces'
+import { V2Entry } from '@/lib/api/types'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 
 export interface GroupPlayersTabProps {
-	players: Player[]
+	entries: V2Entry[]
 	tournamentId: string
 	groupId: string
 	readOnly?: boolean
 }
 
 export default function GroupPlayersTab({
-	players,
+	entries,
 	tournamentId,
 	groupId,
 	readOnly = false,
@@ -20,7 +20,7 @@ export default function GroupPlayersTab({
 	const t = useTranslations('TournamentGroup')
 	const locale = useLocale()
 
-	if (players.length === 0) {
+	if (entries.length === 0) {
 		return (
 			<div className='py-8'>
 				<p className='text-[15px] text-graphite'>
@@ -33,29 +33,26 @@ export default function GroupPlayersTab({
 	return (
 		<div>
 			<ol className='divide-y divide-rule border-y border-rule'>
-				{players.map((player, idx) => {
-					const name = `${player.first_name} ${player.last_name}`.trim()
-					return (
-						<li
-							key={player.id}
-							className='flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between'
-						>
-							<div className='flex items-center gap-3'>
-								<span className='ds-cond ds-num w-6 text-center text-[14px] text-graphite'>
-									{idx + 1}
-								</span>
-								<span className='font-semibold text-ink'>
-									<CyrillicText text={name} pageLocale={locale} />
-								</span>
+				{entries.map((entry, idx) => (
+					<li
+						key={entry.id}
+						className='flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between'
+					>
+						<div className='flex items-center gap-3'>
+							<span className='ds-cond ds-num w-6 text-center text-[14px] text-graphite'>
+								{idx + 1}
+							</span>
+							<span className='font-semibold text-ink'>
+								<CyrillicText text={entry.display_name} pageLocale={locale} />
+							</span>
+						</div>
+						{!readOnly && (entry.email || entry.phone) && (
+							<div className='pl-9 text-[13px] text-graphite sm:pl-0'>
+								{[entry.email, entry.phone].filter(Boolean).join(' · ')}
 							</div>
-							{!readOnly && (player.email || player.phone) && (
-								<div className='pl-9 text-[13px] text-graphite sm:pl-0'>
-									{[player.email, player.phone].filter(Boolean).join(' · ')}
-								</div>
-							)}
-						</li>
-					)
-				})}
+						)}
+					</li>
+				))}
 			</ol>
 			{!readOnly && (
 				<div className='mt-4'>

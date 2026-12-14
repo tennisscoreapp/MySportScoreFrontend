@@ -1,17 +1,18 @@
 'use client'
-import { CyrillicText, DsButton } from '@/components/ds'
+import { CyrillicText, DsButton, SportIcon } from '@/components/ds'
 import { TournamentsListSkeleton } from '@/components/Skeletons/PageSkeletons'
 import { useDeleteTournamentMutation } from '@/hooks/mutations/useDeleteTournamentMutation'
-import { useFetchTournamentsQuery } from '@/hooks/queries/useFetchTournamentsQuery'
+import { useV2TournamentsQuery } from '@/hooks/queries/useV2Queries'
 import { formatDateDDMMYYYY } from '@/utils/dateutils/dateFormats'
-import { CircleDot, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 
 export default function Tournaments() {
-	const { data, isLoading, isError, error } = useFetchTournamentsQuery()
+	const { data, isLoading, isError, error } = useV2TournamentsQuery()
 	const deleteTournamentMutation = useDeleteTournamentMutation()
 	const t = useTranslations('Tournaments')
+	const tSports = useTranslations('Sports')
 	const locale = useLocale()
 
 	const handleDeleteTournament = (tournamentId: string) => {
@@ -38,11 +39,9 @@ export default function Tournaments() {
 	return (
 		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
 			<div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
-				<div>
-					<h1 className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] tracking-[-0.01em] text-ink sm:text-[36px]'>
-						{t('title')}
-					</h1>
-				</div>
+				<h1 className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] tracking-[-0.01em] text-ink sm:text-[36px]'>
+					{t('title')}
+				</h1>
 				<Link href='/tournaments/create'>
 					<DsButton variant='primary'>
 						<Plus className='size-4' />
@@ -58,6 +57,35 @@ export default function Tournaments() {
 						const end = tournament.end_date
 							? formatDateDDMMYYYY(tournament.end_date)
 							: null
+
+						const metaParts: string[] = [tSports(`names.${tournament.sport}`)]
+						if (tournament.participant_kind === 'pairs') {
+							metaParts.push(tSports('pairs').toLowerCase())
+						}
+						if (tournament.group_count === 0) {
+							metaParts.push(tSports('meta_no_groups'))
+						} else {
+							metaParts.push(
+								tSports('meta_groups', { count: tournament.group_count })
+							)
+							metaParts.push(
+								tSports(
+									tournament.participant_kind === 'pairs'
+										? 'meta_pairs'
+										: 'meta_entries',
+									{ count: tournament.entry_count }
+								)
+							)
+							if (tournament.total_matches > 0) {
+								metaParts.push(
+									tSports('meta_played', {
+										played: tournament.played_matches,
+										total: tournament.total_matches,
+									})
+								)
+							}
+						}
+
 						return (
 							<li
 								key={`tournament-${tournament.id}`}
@@ -68,10 +96,7 @@ export default function Tournaments() {
 									className='flex min-w-0 flex-1 flex-col gap-1 px-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6'
 								>
 									<div className='flex min-w-0 items-center gap-3'>
-										<CircleDot
-											aria-hidden
-											className='size-5 shrink-0 text-graphite'
-										/>
+										<SportIcon sport={tournament.sport} />
 										<div className='min-w-0'>
 											<div className='truncate text-[17px] font-semibold text-ink group-hover:text-cobalt'>
 												<CyrillicText
@@ -79,10 +104,8 @@ export default function Tournaments() {
 													pageLocale={locale}
 												/>
 											</div>
-											<div className='text-[13px] text-graphite'>
-												{tournament.scoring_mode === 'legacy'
-													? t('format_legacy')
-													: t('format_tennis')}
+											<div className='ds-num text-[13px] text-graphite'>
+												{metaParts.join(', ')}
 											</div>
 										</div>
 									</div>

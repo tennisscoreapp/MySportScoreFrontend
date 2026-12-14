@@ -4,10 +4,10 @@ import CopyLinkButton from '@/components/Public/CopyLinkButton'
 import { GroupSkeleton } from '@/components/Skeletons/PageSkeletons'
 import { Input } from '@/components/ui/input'
 import { clampPlaces } from '@/hooks/useGroupSettings'
-import { GroupResponse, GroupSettings } from '@/interfaces/groupInterfaces'
-import { groupService } from '@/service/group.service'
+import { GroupSettings } from '@/interfaces/groupInterfaces'
+import { V2GroupDetail } from '@/lib/api/types'
+import { v2Service } from '@/service/v2.service'
 import { Label } from '@radix-ui/react-label'
-import { UseMutationResult } from '@tanstack/react-query'
 import { LoaderCircle, Plus, Printer, UserPlus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -29,11 +29,12 @@ const DEFAULT_SETTINGS: GroupSettings = {
 }
 
 export default function GroupClient({
-	groupData,
+	group,
 	isLoading,
 	error,
 	tournamentName,
-	deleteMatchMutation,
+	onDeleteMatch,
+	deletingMatch = false,
 	tournamentId,
 	groupId,
 	backHref,
@@ -43,10 +44,11 @@ export default function GroupClient({
 	publicGroupPath,
 	clubLogoUrl = null,
 }: {
-	groupData: GroupResponse[]
+	group?: V2GroupDetail | null
 	isLoading: boolean
 	error: string | null
-	deleteMatchMutation?: UseMutationResult<void, Error, number>
+	onDeleteMatch?: (matchId: number) => void
+	deletingMatch?: boolean
 	tournamentName: string
 	tournamentId: string
 	groupId: string
@@ -73,16 +75,15 @@ export default function GroupClient({
 	const canEdit = !readOnly && onSettingsChange !== undefined
 	const changeSettings = onSettingsChange ?? (() => {})
 
-	const groupEntry = groupData?.[0]?.group_data
-	const groupName = groupEntry?.group.name ?? ''
-	const players = groupEntry?.players ?? []
-	const matches = groupEntry?.matches ?? []
+	const groupName = group?.name ?? ''
+	const entries = group?.entries ?? []
+	const matches = group?.matches ?? []
 
 	const handleDownloadPDF = async () => {
 		if (downloadingPdf) return
 		setDownloadingPdf(true)
 		try {
-			const blob = await groupService.downloadGroupPDF(groupId, locale)
+			const blob = await v2Service.downloadGroupPDF(groupId, locale)
 			const url = URL.createObjectURL(blob)
 			const a = document.createElement('a')
 			a.href = url
@@ -99,8 +100,10 @@ export default function GroupClient({
 	}
 
 	if (isLoading) return <GroupSkeleton readOnly={readOnly} />
-	if (error) return <div className='mx-auto max-w-[1280px] p-6'>{t('error_loading')}</div>
-	if (!groupEntry) return <div className='mx-auto max-w-[1280px] p-6'>{t('no_data')}</div>
+	if (error)
+		return <div className='mx-auto max-w-[1280px] p-6'>{t('error_loading')}</div>
+	if (!group)
+		return <div className='mx-auto max-w-[1280px] p-6'>{t('no_data')}</div>
 
 	const headingColor =
 		primaryColor && primaryColor.toLowerCase() !== '#ffffff'
@@ -197,16 +200,18 @@ export default function GroupClient({
 					{
 						value: 'players',
 						label: t('tabs.players'),
-						count: players.length,
+						count: entries.length,
 					},
 				]}
 			/>
 
 			{activeTab === 'crosstable' && (
 				<CrosstableA
-					players={players}
+					entries={entries}
 					matches={matches}
-					standings={groupEntry.standings}
+					standings={group.standings}
+					sport={group.sport}
+					format={group.format}
 					tournamentId={tournamentId}
 					groupId={groupId}
 					readOnly={readOnly}
@@ -224,13 +229,14 @@ export default function GroupClient({
 					tournamentId={tournamentId}
 					groupId={groupId}
 					readOnly={readOnly}
-					onDeleteMatch={deleteMatchMutation}
+					onDeleteMatch={onDeleteMatch}
+					deleting={deletingMatch}
 				/>
 			)}
 
 			{activeTab === 'players' && (
 				<GroupPlayersTab
-					players={players}
+					entries={entries}
 					tournamentId={tournamentId}
 					groupId={groupId}
 					readOnly={readOnly}
@@ -284,7 +290,10 @@ export default function GroupClient({
 								onSave={color => changeSettings({ primary_color: color }, true)}
 							/>
 							<div className='space-y-1.5'>
-								<Label htmlFor='number-of-winners' className='text-[14px] font-semibold'>
+								<Label
+									htmlFor='number-of-winners'
+									className='text-[14px] font-semibold'
+								>
 									{t('buttons.number_of_winners')}
 								</Label>
 								<Input

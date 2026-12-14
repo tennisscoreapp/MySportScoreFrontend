@@ -4,9 +4,30 @@ const base = process.env.GO_E2E_BASE_URL
 const email = process.env.GO_E2E_EMAIL
 const password = process.env.GO_E2E_PASSWORD
 
-for (const format of ['tennis', 'legacy'] as const) {
-	test(`Go management creates a ${format} tournament, group, players and result`, async ({ page }) => {
-		test.skip(!base || !email || !password, 'Requires local demo servers and GO_E2E_* variables')
+for (const sportCase of [
+	{
+		label: 'Tennis',
+		scores: [
+			['6', '4'],
+			['6', '3'],
+		],
+	},
+	{
+		label: 'Table tennis',
+		scores: [
+			['11', '7'],
+			['11', '9'],
+			['11', '5'],
+		],
+	},
+] as const) {
+	test(`Go management creates a ${sportCase.label} tournament, group, players and result`, async ({
+		page,
+	}) => {
+		test.skip(
+			!base || !email || !password,
+			'Requires local demo servers and GO_E2E_* variables'
+		)
 		test.setTimeout(120_000)
 		expect(new URL(base!).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/)
 		await page.goto(`${base}/en/auth/login`)
@@ -15,50 +36,79 @@ for (const format of ['tennis', 'legacy'] as const) {
 		await page.locator('button[type="submit"]').click()
 		await page.waitForURL(url => !url.pathname.includes('/auth/login'))
 		await page.goto(`${base}/en/tournaments/create`)
-		await expect(page.locator('#scoring_mode')).toHaveValue('tennis')
-		await page.locator('#scoring_mode').selectOption(format)
-		await page.locator('#name').fill(`Browser ${format} ${Date.now()}`)
+		await page
+			.getByRole('button', { name: sportCase.label, exact: true })
+			.click()
+		await page
+			.locator('#name')
+			.fill(`Browser ${sportCase.label} ${Date.now()}`)
 		const year = new Date().getFullYear()
 		await page.locator('#start_date').fill(`${year}-09-23`)
 		await page.locator('#end_date').fill(`${year}-09-24`)
-		const created = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/tournaments'))
+		const created = page.waitForResponse(
+			r =>
+				r.request().method() === 'POST' &&
+				r.url().endsWith('/api/v2/tournaments')
+		)
 		await page.locator('button[type="submit"]').click()
 		const createdResponse = await created
 		expect(createdResponse.status()).toBe(201)
-		const { tournament_id: tournament } = await createdResponse.json()
-		await page.waitForURL(url => /\/tournaments$/.test(url.pathname))
+		const { id: tournament } = await createdResponse.json()
+		await page.waitForURL(url => url.pathname.endsWith(`/tournaments/${tournament}`))
+
 		await page.goto(`${base}/en/tournaments/${tournament}/creategroup`)
 		await page.locator('#name').fill('Browser group')
-		const grouped = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/groups'))
+		const grouped = page.waitForResponse(
+			r =>
+				r.request().method() === 'POST' && r.url().endsWith('/api/v2/groups')
+		)
 		await page.locator('button[type="submit"]').click()
 		const groupResponse = await grouped
 		expect(groupResponse.status()).toBe(201)
-		const { group_id: group } = await groupResponse.json()
-		await page.waitForURL(url => url.pathname.endsWith(`/tournaments/${tournament}`))
+		const { id: group } = await groupResponse.json()
+		await page.waitForURL(url =>
+			url.pathname.endsWith(`/tournaments/${tournament}`)
+		)
+
 		const groupURL = `${base}/en/tournaments/${tournament}/groups/${group}`
 		await page.goto(`${groupURL}/addplayers`)
 		for (const name of ['Browser One', 'Browser Two']) {
-			await page.getByRole('button', { name: 'Add player', exact: true }).click()
+			await page
+				.getByRole('button', { name: 'Add player', exact: true })
+				.click()
 			await page.locator('#first_player').fill(name)
-			await page.locator('#email').fill(`${name.replaceAll(' ', '-')}@example.test`)
-			const player = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/groups/${group}/players`))
+			await page
+				.locator('#email')
+				.fill(`${name.replaceAll(' ', '-')}@example.test`)
+			const player = page.waitForResponse(
+				r =>
+					r.request().method() === 'POST' &&
+					r.url().endsWith(`/api/v2/groups/${group}/entries`)
+			)
 			await page.locator('button[type="submit"]').click()
 			expect((await player).status()).toBe(201)
 			await expect(page.locator('#first_player')).toHaveCount(0)
 			await expect(page.getByText(name, { exact: true })).toBeVisible()
 		}
+
 		await page.goto(`${groupURL}/addmatch`)
-		await page.locator('#player1_id').selectOption({ label: 'Browser One' })
-		await page.locator('#player2_id').selectOption({ label: 'Browser Two' })
-		await page.locator('#set-0-player1_games').fill(format === 'legacy' ? '20' : '6')
-		await page.locator('#set-0-player2_games').fill(format === 'legacy' ? '18' : '4')
-		await page.locator('#set-1-player1_games').fill(format === 'legacy' ? '11' : '6')
-		await page.locator('#set-1-player2_games').fill('3')
-		if (format === 'legacy') await expect(page.locator('#set-0-tiebreak_player1')).toHaveCount(0)
-		const saved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/matches'))
-		await page.getByRole('button', { name: 'Create match', exact: true }).click()
+		await page.locator('#side1_entry_id').selectOption({ label: 'Browser One' })
+		await page.locator('#side2_entry_id').selectOption({ label: 'Browser Two' })
+		for (let i = 0; i < sportCase.scores.length; i++) {
+			await page.locator(`#seg-${i}-score1`).fill(sportCase.scores[i][0])
+			await page.locator(`#seg-${i}-score2`).fill(sportCase.scores[i][1])
+		}
+		const saved = page.waitForResponse(
+			r =>
+				r.request().method() === 'POST' && r.url().endsWith('/api/v2/matches')
+		)
+		await page
+			.getByRole('button', { name: 'Create match', exact: true })
+			.click()
 		expect((await saved).status()).toBe(201)
 		await page.waitForURL(url => url.pathname.endsWith(`/groups/${group}`))
-		await expect(page.getByText('Browser One', { exact: true }).first()).toBeVisible()
+		await expect(
+			page.getByText('Browser One', { exact: true }).first()
+		).toBeVisible()
 	})
 }
