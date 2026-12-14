@@ -1,15 +1,99 @@
 'use client'
 import { CyrillicText, DsButton } from '@/components/ds'
-import { V2Match, V2PlayoffDetail } from '@/lib/api/types'
+import { V2Match, V2PlayoffDetail, V2PlayoffGroupRef } from '@/lib/api/types'
 import { Pencil, SlidersHorizontal, Trash2, Trophy } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 
-const COL_W = 228
+const COL_W = 286
 const COL_GAP = 44
 const CARD_H = 74
 const ROW_GAP = 16
 const HEADER_H = 32
+
+function buildGroupPrefixes(groups: V2PlayoffGroupRef[]): Map<number, string> {
+	const out = new Map<number, string>()
+	if (groups.length <= 1) return out
+	const wordLists = groups.map(g =>
+		g.name
+			.split(/[^\p{L}\p{N}]+/u)
+			.map(w => w.trim())
+			.filter(Boolean)
+	)
+	let common = 0
+	while (true) {
+		let first = ''
+		let same = true
+		for (let i = 0; i < wordLists.length; i++) {
+			const wl = wordLists[i]
+			if (common >= wl.length) {
+				same = false
+				break
+			}
+			const w = wl[common].toLowerCase()
+			if (i === 0) first = w
+			else if (w !== first) {
+				same = false
+				break
+			}
+		}
+		if (!same) break
+		common++
+	}
+	const used = new Set<string>()
+	groups.forEach((g, i) => {
+		const word = wordLists[i][common]
+		let pref = word ? Array.from(word)[0].toUpperCase() : ''
+		if (!pref || used.has(pref)) {
+			pref = String.fromCharCode(65 + i)
+		}
+		used.add(pref)
+		out.set(g.id, pref)
+	})
+	return out
+}
+
+function getSeedLabel(
+	match: V2Match,
+	sideIdx: 0 | 1,
+	isFirstRound: boolean,
+	r1Count: number,
+	groups: V2PlayoffGroupRef[],
+	prefixes: Map<number, string>
+): string {
+	const src = match.sides[sideIdx]?.source
+	if (!src) return ''
+	const format = (gid: number | null | undefined, place: number) => {
+		if (place <= 0) return ''
+		if (groups.length > 1 && gid) {
+			const p = prefixes.get(gid)
+			if (p) return `${p}${place}`
+		}
+		return String(place)
+	}
+	if (
+		(src.kind === 'group_place' || src.kind === 'bye') &&
+		src.place &&
+		src.place > 0
+	) {
+		return format(src.group_id, src.place)
+	}
+	// Fallback for existing brackets whose bye slots didn't store place.
+	if (isFirstRound && src.kind === 'bye' && r1Count > 0) {
+		const opp = match.sides[1 - sideIdx]?.source
+		if (opp?.kind === 'group_place' && opp.place && opp.place > 0) {
+			if (groups.length <= 1) {
+				const inferred = r1Count * 2 + 1 - opp.place
+				if (inferred > 0) return String(inferred)
+			} else if (groups.length === 2 && opp.group_id) {
+				const other = groups.find(g => g.id !== opp.group_id)
+				const inferred = r1Count + 1 - opp.place
+				if (other && inferred > 0) return format(other.id, inferred)
+			}
+		}
+	}
+	return ''
+}
 
 function roundTitle(
 	round: number,
@@ -26,12 +110,20 @@ function roundTitle(
 
 function MatchCard({
 	match,
+	isFirstRound,
+	r1Count,
+	sourceGroups,
+	groupPrefixes,
 	readOnly,
 	onOpenScore,
 	onEditSlots,
 	onDeleteMatch,
 }: {
 	match: V2Match
+	isFirstRound: boolean
+	r1Count: number
+	sourceGroups: V2PlayoffGroupRef[]
+	groupPrefixes: Map<number, string>
 	readOnly: boolean
 	onOpenScore?: (m: V2Match) => void
 	onEditSlots?: (m: V2Match) => void
@@ -44,6 +136,13 @@ function MatchCard({
 		!readOnly &&
 		Boolean(match.sides[0]?.entry_id && match.sides[1]?.entry_id) &&
 		match.decision !== 'bye'
+
+	const seeds: [string, string] = [
+		getSeedLabel(match, 0, isFirstRound, r1Count, sourceGroups, groupPrefixes),
+		getSeedLabel(match, 1, isFirstRound, r1Count, sourceGroups, groupPrefixes),
+	]
+	const hasSeed = Boolean(seeds[0] || seeds[1])
+	const seedWidthClass = sourceGroups.length > 1 ? 'w-9' : 'w-8'
 
 	return (
 		<div
@@ -64,54 +163,92 @@ function MatchCard({
 				const label =
 					side?.display_name ||
 					(isBye ? t('bye_label') : side?.source_label || '—')
-				const isPlaceholder = !side?.display_name
-
-				let scoreText = ''
-				if (match.status === 'completed') {
-					if (match.decision === 'bye') {
-						scoreText = won ? '→' : ''
-					} else if (match.decision === 'walkover') {
-						scoreText = won ? tSports('walkover_short') : ''
-					} else {
-						scoreText = String(side?.segments_won ?? 0)
-					}
-				}
+				const isPlaceholder = !side?.display_name && !isBye
+				const isNormalCompleted =
+					match.status === 'completed' &&
+					match.decision !== 'bye' &&
+					match.decision !== 'walkover'
+				const isWalkoverWin =
+					match.status === 'completed' && match.decision === 'walkover' && won
 
 				return (
 					<div
 						key={idx}
-						className={`flex flex-1 items-center justify-between gap-2 px-2.5 ${
+						className={`flex flex-1 items-stretch overflow-hidden ${
 							idx === 0 ? 'border-b border-rule' : ''
 						}`}
 					>
-						<span
-							className={`truncate text-[13px] ${
-								won
-									? 'font-bold text-cobalt'
-									: isPlaceholder
-										? 'text-graphite/70'
-										: 'font-medium text-ink'
-							}`}
-							title={label}
-						>
-							<CyrillicText text={label} pageLocale={locale} />
-						</span>
-						{scoreText && (
-							<span
-								className={`ds-cond ds-num shrink-0 text-[15px] ${
-									won ? 'font-bold text-cobalt' : 'text-graphite'
+						{hasSeed && (
+							<div
+								className={`ds-cond ds-num flex shrink-0 items-center justify-center border-r border-rule bg-[#f6f1de] text-[12px] font-bold text-ink ${seedWidthClass} ${
+									idx === 0 ? 'rounded-tl-[5px]' : 'rounded-bl-[5px]'
 								}`}
 							>
-								{scoreText}
-							</span>
+								{seeds[idx]}
+							</div>
 						)}
+						<div className='flex min-w-0 flex-1 items-center justify-between gap-2 px-2.5'>
+							<span
+								className={`truncate text-[13px] ${
+									won
+										? 'font-bold text-cobalt'
+										: isBye
+											? 'font-bold text-ink'
+											: isPlaceholder
+												? 'text-graphite/70'
+												: 'font-medium text-ink'
+								}`}
+								title={label}
+							>
+								<CyrillicText text={label} pageLocale={locale} />
+							</span>
+							{isWalkoverWin && (
+								<span className='ds-cond shrink-0 text-[12px] font-bold text-cobalt'>
+									{tSports('walkover_short')}
+								</span>
+							)}
+							{isNormalCompleted && (
+								<div className='ds-num flex shrink-0 items-baseline gap-1.5'>
+									<span
+										className={`ds-cond min-w-[12px] text-right text-[15px] font-bold ${
+											won ? 'text-cobalt' : 'text-ink'
+										}`}
+									>
+										{side?.segments_won ?? 0}
+									</span>
+									{match.segments.length > 0 && (
+										<div className='flex items-baseline gap-1 text-[12px] text-graphite'>
+											{match.segments.map(seg => {
+												const sc = idx === 0 ? seg.score1 : seg.score2
+												const oppSc = idx === 0 ? seg.score2 : seg.score1
+												const tie = idx === 0 ? seg.tie1 : seg.tie2
+												const showTie = tie != null && sc < oppSc
+												return (
+													<span
+														key={seg.number}
+														className={`min-w-[14px] text-right ${
+															won ? 'text-ink' : 'text-graphite'
+														}`}
+													>
+														{sc}
+														{showTie && (
+															<sup className='ml-[1px] text-[9px]'>{tie}</sup>
+														)}
+													</span>
+												)
+											})}
+										</div>
+									)}
+								</div>
+							)}
+						</div>
 					</div>
 				)
 			})}
 
 			{!readOnly && (
 				<div
-					className='absolute -top-3 right-1 hidden items-center gap-0.5 rounded border border-rule bg-paper px-1 py-0.5 shadow-sm group-hover:flex'
+					className='absolute top-1 right-1 z-10 hidden items-center gap-0.5 rounded border border-rule bg-paper/95 px-1 py-0.5 shadow-sm group-hover:flex'
 					onClick={e => e.stopPropagation()}
 				>
 					{canScore && onOpenScore && (
@@ -172,11 +309,22 @@ export default function PlayoffBracket({
 		for (const m of playoff.matches) {
 			if (m.round && m.round > maxRound) maxRound = m.round
 		}
+		const isPlacementMatch = (m: V2Match, r: number) => {
+			if (m.places && m.places.length > 0 && m.places[0] >= 3) return true
+			const s1 = m.sides[0]?.source
+			const s2 = m.sides[1]?.source
+			if (s1?.kind === 'match_loser' && s2?.kind === 'match_loser') return true
+			if (m.places && m.places.length > 0 && m.places[0] === 1) return false
+			if (s1?.kind === 'match_winner' || s2?.kind === 'match_winner')
+				return false
+			return r === maxRound && Boolean(m.slot && m.slot > 1)
+		}
+
 		const roundMain = new Map<number, V2Match[]>()
 		const placement: V2Match[] = []
 		for (const m of playoff.matches) {
 			const r = m.round && m.round > 0 ? m.round : 1
-			if (r === maxRound && m.slot && m.slot > 1) {
+			if (isPlacementMatch(m, r)) {
 				placement.push(m)
 				continue
 			}
@@ -287,6 +435,12 @@ export default function PlayoffBracket({
 		return { maxRound, roundMain, placement, rects, totalW, totalH, lines }
 	}, [playoff.matches])
 
+	const groupPrefixes = useMemo(
+		() => buildGroupPrefixes(playoff.source_groups),
+		[playoff.source_groups]
+	)
+	const r1Count = layout.roundMain.get(1)?.length ?? 0
+
 	const [mobileRound, setMobileRound] = useState<number>(1)
 
 	if (playoff.matches.length === 0) {
@@ -378,6 +532,10 @@ export default function PlayoffBracket({
 								>
 									<MatchCard
 										match={m}
+										isFirstRound={(m.round ?? 1) === 1}
+										r1Count={r1Count}
+										sourceGroups={playoff.source_groups}
+										groupPrefixes={groupPrefixes}
 										readOnly={readOnly}
 										onOpenScore={onOpenScore}
 										onEditSlots={onEditSlots}
@@ -413,6 +571,10 @@ export default function PlayoffBracket({
 								>
 									<MatchCard
 										match={pm}
+										isFirstRound={false}
+										r1Count={r1Count}
+										sourceGroups={playoff.source_groups}
+										groupPrefixes={groupPrefixes}
 										readOnly={readOnly}
 										onOpenScore={onOpenScore}
 										onEditSlots={onEditSlots}
@@ -463,6 +625,10 @@ export default function PlayoffBracket({
 						<div key={m.id} className='h-[78px]'>
 							<MatchCard
 								match={m}
+								isFirstRound={mobileRound === 1}
+								r1Count={r1Count}
+								sourceGroups={playoff.source_groups}
+								groupPrefixes={groupPrefixes}
 								readOnly={readOnly}
 								onOpenScore={onOpenScore}
 								onEditSlots={onEditSlots}

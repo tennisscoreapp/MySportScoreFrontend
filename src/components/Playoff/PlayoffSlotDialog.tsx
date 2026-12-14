@@ -55,7 +55,7 @@ function SlotEditorField({
 			case 'match_loser':
 				onChange({
 					kind,
-					match_id: candidateMatches[0]?.id,
+					match_id: value.match_id || candidateMatches[0]?.id,
 				})
 				break
 			case 'entry':
@@ -192,17 +192,39 @@ export default function PlayoffSlotDialog({
 			setSide1(match.sides[0]?.source ?? { kind: 'bye' })
 			setSide2(match.sides[1]?.source ?? { kind: 'bye' })
 		} else {
+			const hasFinal = matches.some(m => m.places?.[0] === 1)
+			const hasThird = matches.some(m => m.places?.[0] === 3)
+			// Find candidate feeder matches (the two matches from the highest round with >=2 matches).
+			const byRound = new Map<number, V2Match[]>()
+			for (const m of matches) {
+				if (m.places?.[0] && m.places[0] >= 3) continue
+				const r = m.round ?? 1
+				const list = byRound.get(r) ?? []
+				list.push(m)
+				byRound.set(r, list)
+			}
+			let feeders: V2Match[] = matches
+			let bestRound = 0
+			for (const [r, list] of byRound.entries()) {
+				if (list.length >= 2 && r >= bestRound) {
+					bestRound = r
+					feeders = list
+				}
+			}
+			const defaultKind: SlotSourceKind = !hasFinal
+				? 'match_winner'
+				: 'match_loser'
 			setSide1(
-				matches[0]
-					? { kind: 'match_loser', match_id: matches[0].id }
+				feeders[0]
+					? { kind: defaultKind, match_id: feeders[0].id }
 					: { kind: 'bye' }
 			)
 			setSide2(
-				matches[1]
-					? { kind: 'match_loser', match_id: matches[1].id }
+				feeders[1]
+					? { kind: defaultKind, match_id: feeders[1].id }
 					: { kind: 'bye' }
 			)
-			setPlacesText('5,6')
+			setPlacesText(!hasFinal ? '1, 2' : !hasThird ? '3, 4' : '5, 6')
 		}
 		setError('')
 	}, [open, mode, match, matches])
