@@ -70,21 +70,16 @@ for (const sportCase of [
 		const groupURL = `${base}/en/tournaments/${tournament}/groups/${group}`
 		await page.goto(`${groupURL}/addplayers`)
 		for (const name of ['Browser One', 'Browser Two']) {
-			await page
-				.getByRole('button', { name: 'Add player', exact: true })
-				.click()
-			await page.locator('#first_player').fill(name)
-			await page
-				.locator('#email')
-				.fill(`${name.replaceAll(' ', '-')}@example.test`)
+			const field = page.getByRole('combobox', { name: 'Player name' })
+			await field.fill(name)
 			const player = page.waitForResponse(
 				r =>
 					r.request().method() === 'POST' &&
 					r.url().endsWith(`/api/v2/groups/${group}/entries`)
 			)
-			await page.locator('button[type="submit"]').click()
+			await field.press('Enter')
 			expect((await player).status()).toBe(201)
-			await expect(page.locator('#first_player')).toHaveCount(0)
+			await expect(field).toHaveValue('')
 			await expect(page.getByText(name, { exact: true })).toBeVisible()
 		}
 

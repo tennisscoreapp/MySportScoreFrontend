@@ -9,7 +9,7 @@ const API_BASE_URL =
 	process.env.NEXT_PUBLIC_API_URL ||
 	'http://localhost:5000'
 
-const protectedRoutes = ['/tournaments']
+const protectedRoutes = ['/tournaments', '/players']
 const authRoutes = ['/auth/login', '/auth/register']
 const staticRoutes = ['/']
 

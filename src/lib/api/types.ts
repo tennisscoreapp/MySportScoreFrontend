@@ -237,10 +237,20 @@ export interface V2PlayoffDetail {
 
 export interface ClubPlayer {
 	id: number
+	name: string
 	first_name: string
 	last_name: string
 	email?: string | null
 	phone?: string | null
+	archived: boolean
+	tournaments: number
+}
+
+export interface ClubPlayerUpdate {
+	name?: string
+	email?: string
+	phone?: string
+	archived?: boolean
 }
 
 export interface V2PublicTournament {

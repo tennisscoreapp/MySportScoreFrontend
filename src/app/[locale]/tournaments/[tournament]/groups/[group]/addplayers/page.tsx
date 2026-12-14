@@ -1,18 +1,25 @@
 'use client'
+import { PlayerChoice, PlayerPicker } from '@/components/AddPlayer/PlayerPicker'
 import { CyrillicText, DsButton } from '@/components/ds'
 import { AddPlayersSkeleton } from '@/components/Skeletons/PageSkeletons'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useV2GroupEntryMutations } from '@/hooks/mutations/useV2Mutations'
 import {
 	useClubPlayersQuery,
 	useV2GroupQuery,
 } from '@/hooks/queries/useV2Queries'
-import { Trash2, UserPlus } from 'lucide-react'
+import { V2AddEntryPayload } from '@/service/v2.service'
+import { Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useState } from 'react'
+
+function choicePayload(choice: PlayerChoice, slot: '' | '1' | '2'): V2AddEntryPayload {
+	if (choice.id) {
+		return { [slot ? `player${slot}_id` : 'player_id']: choice.id }
+	}
+	return { [slot ? `player${slot}_first` : 'first_name']: choice.name }
+}
 
 export default function AddPlayers() {
 	const t = useTranslations('AddPlayers')
@@ -24,108 +31,50 @@ export default function AddPlayers() {
 	const tournamentId = params?.tournament ?? ''
 
 	const { data: group, isLoading } = useV2GroupQuery(groupId)
-	const [rosterSearch, setRosterSearch] = useState('')
-	const { data: clubPlayers = [] } = useClubPlayersQuery(rosterSearch)
+	const { data: clubPlayers = [] } = useClubPlayersQuery()
 	const { addEntry, removeEntry } = useV2GroupEntryMutations(
 		groupId,
 		tournamentId
 	)
 
-	const [mode, setMode] = useState<'roster' | 'new'>('new')
-	const [showAddForm, setShowAddForm] = useState(false)
-
-	// Singles state
-	const [selectedPlayerId, setSelectedPlayerId] = useState<string>('')
-	const [firstName, setFirstName] = useState('')
-	const [lastName, setLastName] = useState('')
-	const [email, setEmail] = useState('')
-	const [phone, setPhone] = useState('')
-
-	// Pairs state
-	const [p1Id, setP1Id] = useState<string>('')
-	const [p2Id, setP2Id] = useState<string>('')
-	const [p1First, setP1First] = useState('')
-	const [p1Last, setP1Last] = useState('')
-	const [p2First, setP2First] = useState('')
-	const [p2Last, setP2Last] = useState('')
-	const [formError, setFormError] = useState('')
+	const [pair, setPair] = useState<[PlayerChoice | null, PlayerChoice | null]>([
+		null,
+		null,
+	])
 
 	const isPairs = group?.participant_kind === 'pairs'
 	const entries = group?.entries ?? []
-	const existingPlayerIds = new Set(
+	const takenIds = new Set(
 		entries.map(e => e.player_id).filter((id): id is number => Boolean(id))
 	)
-	const availableRoster = clubPlayers.filter(
-		p => isPairs || !existingPlayerIds.has(p.id)
-	)
 
-	const handleSubmitSingles = async (e: React.FormEvent) => {
-		e.preventDefault()
-		setFormError('')
-		try {
-			if (mode === 'roster') {
-				const pid = Number(selectedPlayerId)
-				if (!pid) {
-					setFormError(tRoster('select_player'))
-					return
-				}
-				await addEntry.mutateAsync({ player_id: pid })
-				setSelectedPlayerId('')
-			} else {
-				if (!firstName.trim()) {
-					setFormError(t('validation.first_player_required'))
-					return
-				}
-				await addEntry.mutateAsync({
-					first_name: firstName.trim(),
-					last_name: lastName.trim(),
-					email: email.trim() || undefined,
-					phone: phone.trim() || undefined,
-				})
-				setFirstName('')
-				setLastName('')
-				setEmail('')
-				setPhone('')
-			}
-			setShowAddForm(false)
-		} catch {
-			// mutation error shown above
-		}
+	// The field stays enabled so focus stays in it for the next name.
+	const addSingle = (choice: PlayerChoice) => {
+		if (addEntry.isPending) return
+		addEntry.mutate(choicePayload(choice, ''))
 	}
 
-	const handleSubmitPair = async (e: React.FormEvent) => {
+	const setPairSlot = (slot: 0 | 1, choice: PlayerChoice | null) => {
+		setPair(current => {
+			const next: typeof current = [...current]
+			next[slot] = choice
+			return next
+		})
+	}
+
+	const [p1, p2] = pair
+	const samePair =
+		p1 && p2 && (p1.id ? p1.id === p2.id : !p2.id && p1.name === p2.name)
+
+	const addPair = async (e: React.FormEvent) => {
 		e.preventDefault()
-		setFormError('')
-		const id1 = Number(p1Id) || undefined
-		const id2 = Number(p2Id) || undefined
-		if (!id1 && !p1First.trim()) {
-			setFormError(t('validation.first_player_required'))
-			return
-		}
-		if (!id2 && !p2First.trim()) {
-			setFormError(t('validation.first_player_required'))
-			return
-		}
-		if (id1 && id2 && id1 === id2) {
-			setFormError('Select two different players')
-			return
-		}
+		if (!p1 || !p2 || samePair) return
 		try {
 			await addEntry.mutateAsync({
-				...(id1
-					? { player1_id: id1 }
-					: { player1_first: p1First.trim(), player1_last: p1Last.trim() }),
-				...(id2
-					? { player2_id: id2 }
-					: { player2_first: p2First.trim(), player2_last: p2Last.trim() }),
+				...choicePayload(p1, '1'),
+				...choicePayload(p2, '2'),
 			})
-			setP1Id('')
-			setP2Id('')
-			setP1First('')
-			setP1Last('')
-			setP2First('')
-			setP2Last('')
-			setShowAddForm(false)
+			setPair([null, null])
 		} catch {
 			// mutation error shown above
 		}
@@ -149,223 +98,81 @@ export default function AddPlayers() {
 				<span>{t('buttons.back')}</span>
 			</Link>
 
-			{(addEntry.isError || removeEntry.isError || formError) && (
+			<h1 className='ds-cond mb-5 text-[28px] font-extrabold leading-[1.1] text-ink sm:text-[34px]'>
+				{t('title')}{' '}
+				<span className='ds-num font-semibold text-graphite'>
+					({entries.length})
+				</span>
+			</h1>
+
+			{(addEntry.isError || removeEntry.isError) && (
 				<p
 					role='alert'
 					className='mb-4 rounded-[6px] border border-red-lead/30 bg-red-lead-wash px-4 py-3 text-[14px] text-red-lead'
 				>
-					{formError || t('save_failed')}
+					{t('save_failed')}
 				</p>
 			)}
 
-			<div className='mb-6 flex flex-wrap items-center justify-between gap-4'>
-				<h1 className='ds-cond m-0 text-[28px] font-extrabold leading-[1.1] text-ink sm:text-[34px]'>
-					{t('title')}{' '}
-					<span className='ds-num font-semibold text-graphite'>
-						({entries.length})
-					</span>
-				</h1>
-				<DsButton
-					variant={showAddForm ? 'default' : 'primary'}
-					onClick={() => setShowAddForm(!showAddForm)}
-				>
-					{!showAddForm && <UserPlus className='size-4' />}
-					{showAddForm
-						? t('buttons.cancel')
-						: isPairs
-							? tRoster('add_pair')
-							: t('buttons.add_player')}
-				</DsButton>
-			</div>
-
-			{showAddForm && !isPairs && (
-				<div className='mb-6 rounded-[10px] border border-rule bg-wash p-5'>
-					<div className='mb-4 flex flex-wrap gap-2'>
-						<DsButton
-							variant={mode === 'roster' ? 'primary' : 'default'}
-							onClick={() => setMode('roster')}
-						>
-							{tRoster('pick_existing')}
-						</DsButton>
-						<DsButton
-							variant={mode === 'new' ? 'primary' : 'default'}
-							onClick={() => setMode('new')}
-						>
-							{tRoster('create_new')}
-						</DsButton>
-					</div>
-
-					<form onSubmit={handleSubmitSingles} className='space-y-4'>
-						{mode === 'roster' ? (
-							<div className='space-y-3'>
-								<Input
-									type='search'
-									value={rosterSearch}
-									onChange={e => setRosterSearch(e.target.value)}
-									placeholder={tRoster('search_placeholder')}
-									className='bg-paper'
+			{isPairs ? (
+				<form onSubmit={addPair} className='mb-6 space-y-3'>
+					<div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+						{([0, 1] as const).map(slot => {
+							const chosen = pair[slot]
+							const label = tRoster(slot === 0 ? 'player1' : 'player2')
+							return chosen ? (
+								<div
+									key={slot}
+									className='flex h-12 items-center justify-between gap-2 rounded-[6px] border border-cobalt bg-cobalt-wash pl-3.5 pr-1 text-[16px] font-semibold text-ink'
+								>
+									<span className='truncate'>
+										<CyrillicText text={chosen.name} pageLocale={locale} />
+										{!chosen.id && (
+											<span className='ml-2 text-[13px] font-normal text-cobalt'>
+												{tRoster('new_badge')}
+											</span>
+										)}
+									</span>
+									<DsButton
+										variant='icon'
+										aria-label={`${tRoster('change')} ${label}`}
+										onClick={() => setPairSlot(slot, null)}
+									>
+										<X className='size-4' />
+									</DsButton>
+								</div>
+							) : (
+								<PlayerPicker
+									key={slot}
+									label={label}
+									players={clubPlayers}
+									takenIds={
+										pair[1 - slot]?.id
+											? new Set([pair[1 - slot]!.id as number])
+											: undefined
+									}
+									onPick={choice => setPairSlot(slot, choice)}
 								/>
-								<select
-									aria-label={tRoster('select_player')}
-									value={selectedPlayerId}
-									onChange={e => setSelectedPlayerId(e.target.value)}
-									className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink sm:h-10'
-								>
-									<option value=''>{tRoster('select_player')}</option>
-									{availableRoster.map(p => (
-										<option key={p.id} value={p.id}>
-											{`${p.first_name} ${p.last_name}`.trim()}
-										</option>
-									))}
-								</select>
-							</div>
-						) : (
-							<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-								<div className='space-y-1.5'>
-									<Label htmlFor='first_player' className='text-[14px] font-semibold'>
-										{t('form.first_player')} *
-									</Label>
-									<Input
-										id='first_player'
-										value={firstName}
-										onChange={e => setFirstName(e.target.value)}
-										className='bg-paper'
-									/>
-								</div>
-								<div className='space-y-1.5'>
-									<Label htmlFor='last_player' className='text-[14px] font-semibold'>
-										{tRoster('last_name')}
-									</Label>
-									<Input
-										id='last_player'
-										value={lastName}
-										onChange={e => setLastName(e.target.value)}
-										className='bg-paper'
-									/>
-								</div>
-								<div className='space-y-1.5'>
-									<Label htmlFor='email' className='text-[14px] font-semibold'>
-										{t('form.email')}
-									</Label>
-									<Input
-										id='email'
-										type='email'
-										value={email}
-										onChange={e => setEmail(e.target.value)}
-										className='bg-paper'
-									/>
-								</div>
-								<div className='space-y-1.5'>
-									<Label htmlFor='phone' className='text-[14px] font-semibold'>
-										{t('form.phone')}
-									</Label>
-									<Input
-										id='phone'
-										type='tel'
-										placeholder='+373 XXX XXX XXX'
-										value={phone}
-										onChange={e => setPhone(e.target.value)}
-										className='bg-paper'
-									/>
-								</div>
-							</div>
-						)}
-
-						<div className='pt-1'>
-							<DsButton
-								type='submit'
-								variant='primary'
-								disabled={addEntry.isPending}
-							>
-								{addEntry.isPending ? tGlobal('loading') : t('buttons.add')}
-							</DsButton>
-						</div>
-					</form>
-				</div>
-			)}
-
-			{showAddForm && isPairs && (
-				<div className='mb-6 rounded-[10px] border border-rule bg-wash p-5'>
-					<h2 className='ds-cond mb-4 text-[20px] font-bold text-ink'>
-						{tRoster('pair_title')}
-					</h2>
-					<form onSubmit={handleSubmitPair} className='space-y-4'>
-						<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-							<div className='space-y-2 rounded-[6px] border border-rule bg-paper p-3'>
-								<p className='text-[14px] font-semibold text-ink'>
-									{tRoster('player1')}
-								</p>
-								<select
-									aria-label={tRoster('player1')}
-									value={p1Id}
-									onChange={e => setP1Id(e.target.value)}
-									className='h-10 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[14px] text-ink'
-								>
-									<option value=''>{tRoster('or_new_name')}</option>
-									{clubPlayers.map(p => (
-										<option key={p.id} value={p.id}>
-											{`${p.first_name} ${p.last_name}`.trim()}
-										</option>
-									))}
-								</select>
-								{!p1Id && (
-									<div className='grid grid-cols-2 gap-2'>
-										<Input
-											placeholder={tRoster('first_name')}
-											value={p1First}
-											onChange={e => setP1First(e.target.value)}
-										/>
-										<Input
-											placeholder={tRoster('last_name')}
-											value={p1Last}
-											onChange={e => setP1Last(e.target.value)}
-										/>
-									</div>
-								)}
-							</div>
-
-							<div className='space-y-2 rounded-[6px] border border-rule bg-paper p-3'>
-								<p className='text-[14px] font-semibold text-ink'>
-									{tRoster('player2')}
-								</p>
-								<select
-									aria-label={tRoster('player2')}
-									value={p2Id}
-									onChange={e => setP2Id(e.target.value)}
-									className='h-10 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[14px] text-ink'
-								>
-									<option value=''>{tRoster('or_new_name')}</option>
-									{clubPlayers.map(p => (
-										<option key={p.id} value={p.id}>
-											{`${p.first_name} ${p.last_name}`.trim()}
-										</option>
-									))}
-								</select>
-								{!p2Id && (
-									<div className='grid grid-cols-2 gap-2'>
-										<Input
-											placeholder={tRoster('first_name')}
-											value={p2First}
-											onChange={e => setP2First(e.target.value)}
-										/>
-										<Input
-											placeholder={tRoster('last_name')}
-											value={p2Last}
-											onChange={e => setP2Last(e.target.value)}
-										/>
-									</div>
-								)}
-							</div>
-						</div>
-
-						<DsButton
-							type='submit'
-							variant='primary'
-							disabled={addEntry.isPending}
-						>
-							{addEntry.isPending ? tGlobal('loading') : tRoster('add_pair')}
-						</DsButton>
-					</form>
+							)
+						})}
+					</div>
+					<DsButton
+						type='submit'
+						variant='primary'
+						disabled={!p1 || !p2 || Boolean(samePair) || addEntry.isPending}
+					>
+						{addEntry.isPending ? tGlobal('loading') : tRoster('add_pair')}
+					</DsButton>
+				</form>
+			) : (
+				<div className='mb-6'>
+					<PlayerPicker
+						label={tRoster('player_name')}
+						players={clubPlayers}
+						takenIds={takenIds}
+						onPick={addSingle}
+						autoFocus
+					/>
 				</div>
 			)}
 

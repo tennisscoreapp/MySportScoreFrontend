@@ -1,5 +1,9 @@
 import { v2Keys } from '@/hooks/queries/useV2Queries'
-import { SlotSource, V2GroupSettings } from '@/lib/api/types'
+import {
+	ClubPlayerUpdate,
+	SlotSource,
+	V2GroupSettings,
+} from '@/lib/api/types'
 import {
 	V2AddEntryPayload,
 	V2CreatePlayoffPayload,
@@ -232,6 +236,23 @@ export function useV2PlayoffMutations(
 		}),
 		deletePlayoff: useMutation({
 			mutationFn: () => v2Service.deletePlayoff(playoffId!),
+			onSuccess: invalidate,
+		}),
+	}
+}
+
+export function useClubPlayerMutations() {
+	const qc = useQueryClient()
+	const invalidate = () =>
+		qc.invalidateQueries({ queryKey: ['v2', 'club-players'] })
+	return {
+		createPlayer: useMutation({
+			mutationFn: (name: string) => v2Service.createClubPlayer({ name }),
+			onSuccess: invalidate,
+		}),
+		updatePlayer: useMutation({
+			mutationFn: ({ id, ...payload }: ClubPlayerUpdate & { id: number }) =>
+				v2Service.updateClubPlayer(id, payload),
 			onSuccess: invalidate,
 		}),
 	}

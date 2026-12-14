@@ -9,7 +9,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/shared/contexts/AuthContext'
 import { setLocale } from '@/utils/locale-actions'
-import { ChevronDown, LogIn, LogOut, Settings } from 'lucide-react'
+import { ChevronDown, LogIn, LogOut, Settings, Users } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -70,6 +70,12 @@ export default function Navbar() {
 						>
 							{t('navbar.tournaments')}
 						</Link>
+						<Link
+							href='/players'
+							className='transition-colors hover:text-ink'
+						>
+							{t('navbar.players')}
+						</Link>
 					</nav>
 				</div>
 
@@ -127,6 +133,13 @@ export default function Navbar() {
 										))}
 									</div>
 								</div>
+								<Link
+									href='/players'
+									className='flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-[14px] text-ink hover:bg-wash sm:hidden'
+								>
+									<Users className='size-4 text-graphite' />
+									<span>{t('navbar.players')}</span>
+								</Link>
 								<Link
 									href='/settings'
 									className='flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-[14px] text-ink hover:bg-wash'

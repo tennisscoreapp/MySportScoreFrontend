@@ -1,5 +1,6 @@
 import {
 	ClubPlayer,
+	ClubPlayerUpdate,
 	MatchDecision,
 	MatchStatus,
 	ParticipantKind,
@@ -203,20 +204,25 @@ class V2Service extends BaseService {
 	}
 
 	// Club Roster
-	async listClubPlayers(query = ''): Promise<ClubPlayer[]> {
-		const suffix = query.trim()
-			? `?q=${encodeURIComponent(query.trim())}`
-			: ''
-		return this.get<ClubPlayer[]>(`/api/v2/club/players${suffix}`)
+	async listClubPlayers(includeArchived = false): Promise<ClubPlayer[]> {
+		return this.get<ClubPlayer[]>(
+			`/api/v2/club/players${includeArchived ? '?archived=1' : ''}`
+		)
 	}
 
 	async createClubPlayer(payload: {
-		first_name: string
-		last_name?: string
+		name: string
 		email?: string
 		phone?: string
 	}): Promise<ClubPlayer> {
 		return this.post<ClubPlayer>('/api/v2/club/players', payload)
+	}
+
+	async updateClubPlayer(
+		id: number,
+		payload: ClubPlayerUpdate
+	): Promise<ClubPlayer> {
+		return this.put<ClubPlayer>(`/api/v2/club/players/${id}`, payload)
 	}
 
 	// Playoffs

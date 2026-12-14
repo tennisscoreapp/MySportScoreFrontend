@@ -56,14 +56,14 @@ test('Phase 3: merge groups into category, create playoff, fill from groups, and
 			`${e2eConfig.base}/en/tournaments/${tournamentId}/groups/${gId}/addplayers`
 		)
 		for (const pName of [`${gName} P1`, `${gName} P2`]) {
-			await page.getByRole('button', { name: 'Add player', exact: true }).click()
-			await page.locator('#first_player').fill(pName)
+			const field = page.getByRole('combobox', { name: 'Player name' })
+			await field.fill(pName)
 			const added = page.waitForResponse(
 				r =>
 					r.request().method() === 'POST' &&
 					r.url().endsWith(`/api/v2/groups/${gId}/entries`)
 			)
-			await page.locator('button[type="submit"]').click()
+			await field.press('Enter')
 			expect((await added).status()).toBe(201)
 		}
 	}

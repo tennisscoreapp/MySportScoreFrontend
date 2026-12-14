@@ -49,7 +49,8 @@
 			"language": "Language",
 			"settings": "Settings",
 			"logout": "Logout",
-			"login": "Login"
+			"login": "Login",
+			"players": "Players"
 		},
 		"loading": "Loading...",
 		"error": "Error",
@@ -554,6 +555,34 @@
 		"or_new_name": "Or enter new player name",
 		"first_name": "First name",
 		"last_name": "Last name",
-		"no_matches_in_roster": "No matching players in club roster"
+		"no_matches_in_roster": "No matching players in club roster",
+		"player_name": "Player name",
+		"add_new": "Add “{name}”",
+		"already_added": "already in group",
+		"new_badge": "new",
+		"change": "Change"
+	},
+	"Players": {
+		"title": "Players",
+		"search": "Find or add a player",
+		"add": "Add",
+		"add_failed": "Could not add the player. Try again.",
+		"tab_active": "Players",
+		"tab_archived": "Archive",
+		"no_matches": "No one matches.",
+		"empty": "No players yet. Type a name to add the first one.",
+		"empty_archive": "The archive is empty.",
+		"tournaments": "{count, plural, one {# tournament} other {# tournaments}}",
+		"edit": "Edit",
+		"archive": "Archive",
+		"restore": "Restore",
+		"name": "Name",
+		"phone": "Phone",
+		"email": "Email",
+		"save": "Save",
+		"cancel": "Cancel",
+		"name_required": "Enter a name.",
+		"name_taken": "A player with this name already exists.",
+		"save_failed": "Could not save. Try again."
 	}
 }
