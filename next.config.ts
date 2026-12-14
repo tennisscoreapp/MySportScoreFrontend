@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
 				source: '/api/v1/:path*',
 				destination: `${apiProxyTarget}/api/v1/:path*`,
 			},
+			{
+				source: '/api/v2/:path*',
+				destination: `${apiProxyTarget}/api/v2/:path*`,
+			},
 		]
 	},
 }

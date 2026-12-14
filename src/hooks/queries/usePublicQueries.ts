@@ -2,7 +2,12 @@ import { PublicGroup, PublicTournament } from '@/interfaces/publicInterfaces'
 import { publicService } from '@/service/public.service'
 import { useQuery } from '@tanstack/react-query'
 
-export const PUBLIC_QUERY_KEYS = ['publicTournament', 'publicGroup']
+export const PUBLIC_QUERY_KEYS = [
+	'publicTournament',
+	'publicGroup',
+	'publicPlayoff',
+	'publicClubLogo',
+]
 
 // a hidden or unknown page answers 404, so retrying only delays the message
 export const usePublicTournamentQuery = (token: string) =>

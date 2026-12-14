@@ -72,9 +72,10 @@ export function useGroupSettings(groupId: string, saved?: GroupSettings) {
 			if (Object.keys(patch).length === 0) return
 			groupService
 				.updateGroupSettings(groupId, patch)
-				.finally(() =>
+				.finally(() => {
 					queryClient.invalidateQueries({ queryKey: ['group', groupId] })
-				)
+					queryClient.invalidateQueries({ queryKey: ['v2', 'group', groupId] })
+				})
 		},
 		[groupId, queryClient]
 	)

@@ -3,11 +3,16 @@
 import { CyrillicText, DsButton } from '@/components/ds'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useCreateMatchMutation } from '@/hooks/mutations/useCreateMatchMutation'
-import { useUpdateMatchMutation } from '@/hooks/mutations/useUpdateMatchMutation'
-import { Match, Player } from '@/interfaces/groupInterfaces'
-import { MatchData, MatchFormData } from '@/interfaces/matchInterfaces'
-import { useQueryClient } from '@tanstack/react-query'
+import { useV2MatchMutations } from '@/hooks/mutations/useV2Mutations'
+import { FORMAT_META } from '@/lib/api/sports'
+import {
+	MatchDecision,
+	MatchStatus,
+	V2GroupDetail,
+	V2Match,
+	V2Segment,
+} from '@/lib/api/types'
+import { V2SaveMatchPayload } from '@/service/v2.service'
 import { isAxiosError } from 'axios'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -15,130 +20,182 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 
+interface SegmentField {
+	score1: number
+	score2: number
+	tie1?: number | ''
+	tie2?: number | ''
+}
+
+interface EditorFormValues {
+	side1_entry_id: number | ''
+	side2_entry_id: number | ''
+	match_date: string
+	status: MatchStatus
+	decision: MatchDecision
+	winner_side: 1 | 2
+	segments: SegmentField[]
+}
+
 export default function MatchEditor({
 	groupId,
 	tournamentId,
-	players,
+	group,
 	match,
-	setsToWin = 2,
-	scoringMode = 'tennis',
 }: {
 	groupId: string
 	tournamentId: string
-	players: Player[]
-	match?: Match
-	setsToWin?: number
-	scoringMode?: 'tennis' | 'legacy'
+	group: V2GroupDetail
+	match?: V2Match
 }) {
-	const legacy = scoringMode === 'legacy'
+	const meta = FORMAT_META[group.format] ?? FORMAT_META['tennis.bo3.v1']
+	const legacy = meta.engine === 'legacy'
+	const isGamesInSets = meta.engine === 'games_in_sets'
+	const maxSegments = legacy ? 15 : meta.segmentsToWin * 2 - 1
+
 	const t = useTranslations('Match')
+	const tSports = useTranslations('Sports')
 	const locale = useLocale()
 	const router = useRouter()
 	const searchParams = useSearchParams()
-	const queryClient = useQueryClient()
 
-	// Freeze the version the organizer opened so background refetches never bypass conflict checks.
 	const [openedMatch] = useState(match)
 	const [error, setError] = useState('')
 	const [conflict, setConflict] = useState(false)
 	const request = useRef<{ body: string; id: string } | null>(null)
 	const destination = `/tournaments/${tournamentId}/groups/${groupId}`
 
-	const create = useCreateMatchMutation(groupId, queryClient)
-	const update = useUpdateMatchMutation(
-		String(openedMatch?.id || ''),
-		queryClient,
-		groupId
+	const { createMatch, updateMatch } = useV2MatchMutations(
+		groupId,
+		tournamentId
 	)
-	const pending = create.isPending || update.isPending
+	const pending = createMatch.isPending || updateMatch.isPending
 
-	const queryP1 = Number(searchParams.get('p1')) || undefined
-	const queryP2 = Number(searchParams.get('p2')) || undefined
+	const queryP1 = Number(searchParams.get('p1')) || ''
+	const queryP2 = Number(searchParams.get('p2')) || ''
+
+	const defaultSegments: SegmentField[] =
+		openedMatch && openedMatch.segments.length > 0
+			? openedMatch.segments.map(s => ({
+					score1: s.score1,
+					score2: s.score2,
+					tie1: s.tie1 ?? '',
+					tie2: s.tie2 ?? '',
+				}))
+			: Array.from({ length: meta.segmentsToWin }, () => ({
+					score1: 0,
+					score2: 0,
+					tie1: '',
+					tie2: '',
+				}))
 
 	const {
 		register,
 		control,
 		handleSubmit,
 		watch,
+		setValue,
 		formState: { errors },
-	} = useForm<MatchFormData>({
+	} = useForm<EditorFormValues>({
 		defaultValues: {
-			player1_id: openedMatch?.player1_id ?? queryP1,
-			player2_id: openedMatch?.player2_id ?? queryP2,
+			side1_entry_id: openedMatch?.sides[0]?.entry_id ?? queryP1,
+			side2_entry_id: openedMatch?.sides[1]?.entry_id ?? queryP2,
 			match_date:
-				openedMatch?.match_date.split('T')[0] ||
+				openedMatch?.match_date?.split('T')[0] ||
 				new Date().toLocaleDateString('en-CA'),
 			status: openedMatch?.status || 'completed',
-			sets: openedMatch?.sets.map(set => ({
-				set_number: set.set_number,
-				player1_games: set.player1_games,
-				player2_games: set.player2_games,
-			})) || [
-				{ set_number: 1, player1_games: 0, player2_games: 0 },
-				{ set_number: 2, player1_games: 0, player2_games: 0 },
-			],
+			decision:
+				openedMatch?.decision === 'walkover' ? 'walkover' : 'normal',
+			winner_side: openedMatch?.winner_side ?? 1,
+			segments: defaultSegments,
 		},
 	})
-	const { fields, append, remove } = useFieldArray({ control, name: 'sets' })
+	const { fields, append, remove } = useFieldArray({
+		control,
+		name: 'segments',
+	})
 
-	const watchedSets = watch('sets') ?? []
-	const watchedP1 = watch('player1_id')
-	const watchedP2 = watch('player2_id')
+	const watchedSegments = watch('segments') ?? []
+	const watchedP1 = Number(watch('side1_entry_id')) || 0
+	const watchedP2 = Number(watch('side2_entry_id')) || 0
 	const watchedStatus = watch('status')
+	const watchedDecision = watch('decision')
+	const watchedWinnerSide = Number(watch('winner_side')) === 2 ? 2 : 1
+	const isWalkover = watchedDecision === 'walkover'
 
 	let liveS1 = 0
 	let liveS2 = 0
-	for (const s of watchedSets) {
-		const a = Number(s?.player1_games)
-		const b = Number(s?.player2_games)
-		if (Number.isFinite(a) && Number.isFinite(b)) {
-			if (a > b) liveS1++
-			else if (b > a) liveS2++
+	if (isWalkover) {
+		liveS1 = watchedWinnerSide === 1 ? meta.segmentsToWin : 0
+		liveS2 = watchedWinnerSide === 2 ? meta.segmentsToWin : 0
+	} else {
+		for (const s of watchedSegments) {
+			const a = Number(s?.score1)
+			const b = Number(s?.score2)
+			if (Number.isFinite(a) && Number.isFinite(b)) {
+				if (a > b) liveS1++
+				else if (b > a) liveS2++
+			}
 		}
 	}
-	const p1Obj = players.find(p => p.id === Number(watchedP1))
-	const p2Obj = players.find(p => p.id === Number(watchedP2))
 
-	const submit = async (data: MatchFormData) => {
+	const e1Obj = group.entries.find(e => e.id === watchedP1)
+	const e2Obj = group.entries.find(e => e.id === watchedP2)
+	const segmentLabel = tSports(`segment_label.${meta.segmentUnit}`)
+
+	const submit = async (data: EditorFormValues) => {
 		setError('')
 		setConflict(false)
-		const payload: MatchData = {
+		const decision: MatchDecision =
+			data.decision === 'walkover' ? 'walkover' : 'normal'
+		const segments: V2Segment[] =
+			decision === 'walkover' || data.status === 'scheduled'
+				? []
+				: data.segments.map((seg, index) => {
+						const hasTie =
+							isGamesInSets &&
+							seg.tie1 !== '' &&
+							seg.tie2 !== '' &&
+							seg.tie1 !== undefined &&
+							seg.tie2 !== undefined
+						return {
+							number: index + 1,
+							score1: Number(seg.score1),
+							score2: Number(seg.score2),
+							...(hasTie
+								? { tie1: Number(seg.tie1), tie2: Number(seg.tie2) }
+								: {}),
+						}
+					})
+
+		const payload: V2SaveMatchPayload = {
 			group_id: Number(groupId),
-			player1_id: data.player1_id,
-			player2_id: data.player2_id,
-			winner_id: null,
-			status: data.status,
+			side1_entry_id: Number(data.side1_entry_id),
+			side2_entry_id: Number(data.side2_entry_id),
+			status: decision === 'walkover' ? 'completed' : data.status,
+			decision,
+			winner_side:
+				decision === 'walkover'
+					? Number(data.winner_side) === 2
+						? 2
+						: 1
+					: null,
 			match_date: data.match_date,
-			sets:
-				data.status === 'scheduled'
-					? []
-					: data.sets.map((set, index) => {
-							const previous = openedMatch?.sets[index]
-							const sameScore =
-								previous?.player1_games === set.player1_games &&
-								previous?.player2_games === set.player2_games
-							return {
-								set_number: index + 1,
-								player1_games: set.player1_games,
-								player2_games: set.player2_games,
-								tiebreak_player1: sameScore
-									? previous?.tiebreak_player1
-									: undefined,
-								tiebreak_player2: sameScore
-									? previous?.tiebreak_player2
-									: undefined,
-							}
-						}),
+			segments,
 		}
+
 		try {
 			if (openedMatch) {
-				await update.mutateAsync({ ...payload, version: openedMatch.version })
+				await updateMatch.mutateAsync({
+					matchId: openedMatch.id,
+					payload: { ...payload, version: openedMatch.version },
+				})
 			} else {
 				const body = JSON.stringify(payload)
 				if (!request.current || request.current.body !== body) {
 					request.current = { body, id: crypto.randomUUID() }
 				}
-				await create.mutateAsync({
+				await createMatch.mutateAsync({
 					...payload,
 					request_id: request.current.id,
 				})
@@ -172,7 +229,7 @@ export default function MatchEditor({
 				{t(openedMatch ? 'titleEdit' : 'titleAdd')}
 			</h1>
 			<p className='mb-6 text-[14px] text-graphite'>
-				{legacy ? t('legacy_format') : t('tennis_format', { count: setsToWin })}
+				{tSports(`names.${group.sport}`)} · {tSports(`formats.${group.format}`)}
 			</p>
 
 			{error && (
@@ -196,28 +253,25 @@ export default function MatchEditor({
 				</div>
 			)}
 
-			{watchedStatus !== 'scheduled' && (p1Obj || p2Obj) && (
+			{watchedStatus !== 'scheduled' && (e1Obj || e2Obj) && (
 				<div className='mb-6 flex items-center justify-between rounded-[6px] border border-rule bg-wash px-4 py-3'>
 					<span className='truncate text-[15px] font-semibold text-ink'>
 						<CyrillicText
-							text={
-								p1Obj
-									? `${p1Obj.first_name} ${p1Obj.last_name}`.trim()
-									: t('form.player1')
-							}
+							text={e1Obj?.display_name ?? t('form.player1')}
 							pageLocale={locale}
 						/>
 					</span>
 					<span className='ds-cond ds-num mx-4 shrink-0 text-[28px] font-extrabold text-cobalt'>
 						{liveS1}:{liveS2}
+						{isWalkover && (
+							<span className='ml-1.5 text-[14px] font-semibold text-graphite'>
+								({tSports('walkover_short')})
+							</span>
+						)}
 					</span>
 					<span className='truncate text-right text-[15px] font-semibold text-ink'>
 						<CyrillicText
-							text={
-								p2Obj
-									? `${p2Obj.first_name} ${p2Obj.last_name}`.trim()
-									: t('form.player2')
-							}
+							text={e2Obj?.display_name ?? t('form.player2')}
 							pageLocale={locale}
 						/>
 					</span>
@@ -227,49 +281,53 @@ export default function MatchEditor({
 			<form onSubmit={handleSubmit(submit)}>
 				<fieldset disabled={pending} className='space-y-6'>
 					<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-						{(['player1_id', 'player2_id'] as const).map((name, index) => (
-							<div key={name} className='space-y-1.5'>
-								<Label htmlFor={name} className='text-[14px] font-semibold'>
-									{t(index === 0 ? 'form.player1' : 'form.player2')}
-								</Label>
-								<select
-									id={name}
-									{...register(name, {
-										required: t(
-											index === 0
-												? 'validation.player1_required'
-												: 'validation.player2_required'
-										),
-										valueAsNumber: true,
-									})}
-									aria-invalid={!!errors[name]}
-									className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
-								>
-									<option value=''>
-										{t(
-											index === 0
-												? 'form.select_player1'
-												: 'form.select_player2'
-										)}
-									</option>
-									{players
-										.filter(
-											player =>
-												legacy || !openedMatch || player.id === openedMatch[name]
-										)
-										.map(player => (
-											<option key={player.id} value={player.id}>
-												{`${player.first_name} ${player.last_name}`.trim()}
-											</option>
-										))}
-								</select>
-								{errors[name] && (
-									<p className='text-[13px] text-red-lead'>
-										{errors[name]?.message}
-									</p>
-								)}
-							</div>
-						))}
+						{(['side1_entry_id', 'side2_entry_id'] as const).map(
+							(name, index) => (
+								<div key={name} className='space-y-1.5'>
+									<Label htmlFor={name} className='text-[14px] font-semibold'>
+										{t(index === 0 ? 'form.player1' : 'form.player2')}
+									</Label>
+									<select
+										id={name}
+										{...register(name, {
+											required: t(
+												index === 0
+													? 'validation.player1_required'
+													: 'validation.player2_required'
+											),
+											valueAsNumber: true,
+										})}
+										aria-invalid={!!errors[name]}
+										className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
+									>
+										<option value=''>
+											{t(
+												index === 0
+													? 'form.select_player1'
+													: 'form.select_player2'
+											)}
+										</option>
+										{group.entries
+											.filter(
+												entry =>
+													legacy ||
+													!openedMatch ||
+													entry.id === openedMatch.sides[index]?.entry_id
+											)
+											.map(entry => (
+												<option key={entry.id} value={entry.id}>
+													{entry.display_name}
+												</option>
+											))}
+									</select>
+									{errors[name] && (
+										<p className='text-[13px] text-red-lead'>
+											{errors[name]?.message}
+										</p>
+									)}
+								</div>
+							)
+						)}
 					</div>
 
 					<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
@@ -297,6 +355,7 @@ export default function MatchEditor({
 							</Label>
 							<select
 								id='status'
+								disabled={isWalkover}
 								{...register('status')}
 								className='h-11 w-full rounded-[6px] border border-[#c5c9d5] bg-paper px-3 text-[15px] text-ink focus:border-cobalt focus:outline-2 focus:outline-cobalt sm:h-10'
 							>
@@ -308,78 +367,152 @@ export default function MatchEditor({
 						</div>
 					</div>
 
-					{watchedStatus !== 'scheduled' && (
+					{!legacy && (
+						<label className='inline-flex cursor-pointer items-center gap-2.5 text-[14px] font-semibold text-ink'>
+							<input
+								type='checkbox'
+								className='size-4 cursor-pointer accent-cobalt'
+								checked={isWalkover}
+								onChange={e => {
+									const next = e.target.checked ? 'walkover' : 'normal'
+									setValue('decision', next)
+									if (next === 'walkover') setValue('status', 'completed')
+								}}
+							/>
+							{tSports('walkover')}
+						</label>
+					)}
+
+					{isWalkover && (
+						<div className='rounded-[6px] border border-rule bg-wash p-4'>
+							<p className='mb-3 text-[14px] font-semibold text-ink'>
+								{tSports('walkover_winner')}
+							</p>
+							<div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
+								{([1, 2] as const).map(side => {
+									const obj = side === 1 ? e1Obj : e2Obj
+									const selected = watchedWinnerSide === side
+									return (
+										<button
+											key={side}
+											type='button'
+											onClick={() => setValue('winner_side', side)}
+											className={`rounded-[6px] border px-3 py-2.5 text-left text-[14px] font-semibold transition-colors ${
+												selected
+													? 'border-cobalt bg-cobalt-wash text-cobalt'
+													: 'border-rule bg-paper text-ink hover:bg-wash'
+											}`}
+										>
+											{obj?.display_name ??
+												t(side === 1 ? 'form.player1' : 'form.player2')}
+										</button>
+									)
+								})}
+							</div>
+						</div>
+					)}
+
+					{!isWalkover && watchedStatus !== 'scheduled' && (
 						<div className='space-y-3'>
 							{fields.map((field, index) => {
-								const maxGames = legacy
+								const s1Val = Number(watchedSegments[index]?.score1 ?? 0)
+								const s2Val = Number(watchedSegments[index]?.score2 ?? 0)
+								const showTiebreak =
+									isGamesInSets &&
+									((s1Val === 7 && s2Val === 6) ||
+										(s1Val === 6 && s2Val === 7) ||
+										(s1Val === 6 && s2Val === 6))
+								const maxScore = legacy
 									? 2147483647
-									: index === setsToWin * 2 - 2
-										? 1000
-										: 7
+									: meta.capScore
+										? meta.capScore
+										: isGamesInSets
+											? index === meta.segmentsToWin * 2 - 2
+												? 1000
+												: 7
+											: 1000
+
 								return (
 									<fieldset
 										key={field.id}
 										className='rounded-[6px] border border-rule p-4'
 									>
 										<legend className='px-1.5 text-[14px] font-semibold text-graphite'>
-											{t('form.set')} {index + 1}
+											{segmentLabel} {index + 1}
 										</legend>
 										<div className='grid grid-cols-2 gap-4'>
-											{(['player1_games', 'player2_games'] as const).map(
+											{(['score1', 'score2'] as const).map(
 												(name, playerIndex) => (
 													<div key={name} className='space-y-1.5'>
 														<Label
-															htmlFor={`set-${index}-${name}`}
+															htmlFor={`seg-${index}-${name}`}
 															className='text-[13px] text-graphite'
 														>
-															{t(
-																playerIndex === 0
-																	? 'form.player1'
-																	: 'form.player2'
-															)}
+															{(playerIndex === 0
+																? e1Obj?.display_name
+																: e2Obj?.display_name) ||
+																t(
+																	playerIndex === 0
+																		? 'form.player1'
+																		: 'form.player2'
+																)}
 														</Label>
 														<Input
-															id={`set-${index}-${name}`}
+															id={`seg-${index}-${name}`}
 															type='number'
 															inputMode='numeric'
 															min={0}
-															max={maxGames}
+															max={maxScore}
 															step={1}
 															className='ds-cond ds-num h-12 text-center text-[20px] font-bold sm:h-11'
-															{...register(`sets.${index}.${name}`, {
+															{...register(`segments.${index}.${name}`, {
 																required: true,
 																min: 0,
-																max: maxGames,
+																max: maxScore,
 																valueAsNumber: true,
 															})}
 														/>
-														{errors.sets?.[index]?.[name] && (
-															<p className='text-[13px] text-red-lead'>
-																{t(
-																	legacy
-																		? 'legacy_score_range'
-																		: index === setsToWin * 2 - 2
-																			? 'deciding_score_range'
-																			: 'games_range'
-																)}
-															</p>
-														)}
 													</div>
 												)
 											)}
 										</div>
+										{showTiebreak && (
+											<div className='mt-3 border-t border-rule pt-3'>
+												<p className='mb-2 text-[13px] font-semibold text-graphite'>
+													{tSports('tiebreak')}
+												</p>
+												<div className='grid grid-cols-2 gap-4'>
+													<Input
+														type='number'
+														inputMode='numeric'
+														min={0}
+														placeholder='7'
+														className='ds-cond ds-num h-10 text-center text-[16px] font-semibold'
+														{...register(`segments.${index}.tie1`, {
+															setValueAs: v => (v === '' ? '' : Number(v)),
+														})}
+													/>
+													<Input
+														type='number'
+														inputMode='numeric'
+														min={0}
+														placeholder='5'
+														className='ds-cond ds-num h-10 text-center text-[16px] font-semibold'
+														{...register(`segments.${index}.tie2`, {
+															setValueAs: v => (v === '' ? '' : Number(v)),
+														})}
+													/>
+												</div>
+											</div>
+										)}
 									</fieldset>
 								)
 							})}
 							<div className='flex flex-wrap gap-2'>
 								<DsButton
-									disabled={!legacy && fields.length >= setsToWin * 2 - 1}
+									disabled={!legacy && fields.length >= maxSegments}
 									onClick={() =>
-										append({
-											set_number: fields.length + 1,
-											player1_games: 0,
-											player2_games: 0,
-										})
+										append({ score1: 0, score2: 0, tie1: '', tie2: '' })
 									}
 								>
 									{t('form.add_set')}
@@ -404,7 +537,11 @@ export default function MatchEditor({
 						>
 							{pending
 								? t('saving')
-								: t(openedMatch ? 'buttons.update_match' : 'buttons.create_match')}
+								: t(
+										openedMatch
+											? 'buttons.update_match'
+											: 'buttons.create_match'
+									)}
 						</DsButton>
 						<Link href={destination}>
 							<DsButton>{t('buttons.cancel')}</DsButton>
