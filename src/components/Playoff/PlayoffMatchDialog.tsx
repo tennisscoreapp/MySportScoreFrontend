@@ -7,7 +7,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { FORMAT_META } from '@/lib/api/sports'
+import { FORMAT_META, formatTranslationKey } from '@/lib/api/sports'
 import {
 	FormatCode,
 	MatchDecision,
@@ -149,7 +149,8 @@ export default function PlayoffMatchDialog({
 				) : (
 					<form onSubmit={handleSubmit} className='space-y-4'>
 						<p className='text-[13px] text-graphite'>
-							{tSports(`names.${sport}`)} · {tSports(`formats.${format}`)}
+							{tSports(`names.${sport}`)} ·{' '}
+							{tSports(`formats.${formatTranslationKey(format)}`)}
 						</p>
 
 						{error && (

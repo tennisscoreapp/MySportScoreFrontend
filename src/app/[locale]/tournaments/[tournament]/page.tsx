@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { useDeleteGroupMutation } from '@/hooks/mutations/useDeleteGroupMutation'
 import { useV2CategoryMutations } from '@/hooks/mutations/useV2Mutations'
 import { useV2TournamentDetailQuery } from '@/hooks/queries/useV2Queries'
+import { formatTranslationKey } from '@/lib/api/sports'
 import { V2Category, V2GroupCard } from '@/lib/api/types'
 import { formatDateDDMMYYYY } from '@/utils/dateutils/dateFormats'
 import { publicPath } from '@/utils/publicLinks'
@@ -85,8 +86,21 @@ export default function SingleTournamentPage() {
 	const hasPublic = categories.some(
 		c => c.groups.some(g => g.is_public) || Boolean(c.playoff?.is_public)
 	)
-	const start = formatDateDDMMYYYY(info.start_date)
+	const start = info.start_date ? formatDateDDMMYYYY(info.start_date) : ''
 	const end = info.end_date ? formatDateDDMMYYYY(info.end_date) : ''
+	const dateLabel = start
+		? end
+			? `${start} – ${end}`
+			: start
+		: String(info.year)
+	const subtitleParts = [
+		dateLabel,
+		tSports(`names.${info.sport}`).toLowerCase(),
+		tSports(`formats.${formatTranslationKey(info.format)}`).toLowerCase(),
+		...(info.participant_kind === 'pairs'
+			? [tSports('pairs').toLowerCase()]
+			: []),
+	]
 
 	return (
 		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
@@ -117,12 +131,7 @@ export default function SingleTournamentPage() {
 						</h1>
 					</div>
 					<p className='ds-num mt-1.5 text-[15px] text-graphite'>
-						{end ? `${start} – ${end}` : start},{' '}
-						{tSports(`names.${info.sport}`).toLowerCase()},{' '}
-						{tSports(`formats.${info.format}`).toLowerCase()}
-						{info.participant_kind === 'pairs'
-							? `, ${tSports('pairs').toLowerCase()}`
-							: ''}
+						{subtitleParts.join(', ')}
 					</p>
 				</div>
 

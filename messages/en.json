@@ -437,14 +437,14 @@
 			"pickleball": "Pickleball"
 		},
 		"formats": {
-			"tennis.bo3.v1": "Best of 3 sets (to 6, tiebreak at 6:6)",
-			"tennis.bo5.v1": "Best of 5 sets (to 6, tiebreak at 6:6)",
-			"tennis.legacy.v1": "Legacy tennis rules",
-			"padel.bo3.v1": "Best of 3 sets (to 6, tiebreak at 6:6)",
-			"table_tennis.bo5.v1": "Best of 5 games (to 11, win by 2)",
-			"badminton.bo3.v1": "Best of 3 games (to 21, cap at 30)",
-			"squash.bo5.v1": "Best of 5 games (to 11, win by 2)",
-			"pickleball.bo3.v1": "Best of 3 games (to 11, win by 2)"
+			"tennis_bo3_v1": "Best of 3 sets (to 6, tiebreak at 6:6)",
+			"tennis_bo5_v1": "Best of 5 sets (to 6, tiebreak at 6:6)",
+			"tennis_legacy_v1": "Legacy tennis rules",
+			"padel_bo3_v1": "Best of 3 sets (to 6, tiebreak at 6:6)",
+			"table_tennis_bo5_v1": "Best of 5 games (to 11, win by 2)",
+			"badminton_bo3_v1": "Best of 3 games (to 21, cap at 30)",
+			"squash_bo5_v1": "Best of 5 games (to 11, win by 2)",
+			"pickleball_bo3_v1": "Best of 3 games (to 11, win by 2)"
 		},
 		"headers": {
 			"set": "Sets",
@@ -555,22 +555,5 @@
 		"first_name": "First name",
 		"last_name": "Last name",
 		"no_matches_in_roster": "No matching players in club roster"
-	},
-	"OldPairs": {
-		"title": "Convert old pairs",
-		"description": "Legacy pairs stored as a single player can be split into two club players and a real pair without changing any match scores or tables. Every conversion can be undone.",
-		"open_button": "Review old pairs",
-		"no_candidates": "No legacy single-player pairs were detected.",
-		"candidates_title": "Detected pair entries",
-		"convert_selected": "Convert selected ({count})",
-		"converting": "Converting...",
-		"player_1": "Player 1",
-		"player_2": "Player 2",
-		"matches_count": "{matches} matches, {tournaments} tournaments",
-		"history_title": "Conversion history",
-		"undo": "Undo",
-		"undone": "Undone",
-		"converted_ok": "Selected pairs converted without changing matches or standings.",
-		"undone_ok": "Conversion undone."
 	}
 }

@@ -4,19 +4,19 @@ import { DsButton, SportIcon } from '@/components/ds'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useV2CreateTournamentMutation } from '@/hooks/mutations/useV2Mutations'
-import { FormatCode, ParticipantKind, SportCode } from '@/lib/api/types'
+import { ParticipantKind, SportCode } from '@/lib/api/types'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 
-const SPORTS: { code: SportCode; format: FormatCode; pairsOnly?: boolean }[] = [
-	{ code: 'tennis', format: 'tennis.bo3.v1' },
-	{ code: 'table_tennis', format: 'table_tennis.bo5.v1' },
-	{ code: 'padel', format: 'padel.bo3.v1', pairsOnly: true },
-	{ code: 'badminton', format: 'badminton.bo3.v1' },
-	{ code: 'squash', format: 'squash.bo5.v1' },
-	{ code: 'pickleball', format: 'pickleball.bo3.v1' },
+const SPORTS: { code: SportCode; pairsOnly?: boolean }[] = [
+	{ code: 'tennis' },
+	{ code: 'table_tennis' },
+	{ code: 'padel', pairsOnly: true },
+	{ code: 'badminton' },
+	{ code: 'squash' },
+	{ code: 'pickleball' },
 ]
 
 interface TournamentForm {
@@ -24,8 +24,6 @@ interface TournamentForm {
 	participant_kind: ParticipantKind
 	name: string
 	year: number
-	start_date: string
-	end_date: string
 }
 
 export default function CreateTournament() {
@@ -45,15 +43,12 @@ export default function CreateTournament() {
 			participant_kind: 'singles',
 			name: '',
 			year: currentYear,
-			start_date: '',
-			end_date: '',
 		},
 		mode: 'onChange',
 	})
 
 	const selectedSport = watch('sport')
 	const selectedParticipant = watch('participant_kind')
-	const startDate = watch('start_date')
 	const sportMeta =
 		SPORTS.find(s => s.code === selectedSport) ?? SPORTS[0]
 
@@ -64,8 +59,6 @@ export default function CreateTournament() {
 			const res = await mutation.mutateAsync({
 				name: data.name,
 				year: data.year,
-				start_date: data.start_date,
-				end_date: data.end_date || null,
 				sport: data.sport,
 				participant_kind: sportMeta.pairsOnly ? 'pairs' : data.participant_kind,
 			})
@@ -121,15 +114,6 @@ export default function CreateTournament() {
 								</button>
 							)
 						})}
-					</div>
-				</div>
-
-				<div className='rounded-[6px] border border-rule bg-wash px-3.5 py-2.5'>
-					<div className='text-[12px] font-semibold text-graphite'>
-						{tSports('format_label')}
-					</div>
-					<div className='mt-0.5 text-[14px] font-semibold text-ink'>
-						{tSports(`formats.${sportMeta.format}`)}
 					</div>
 				</div>
 
@@ -208,61 +192,6 @@ export default function CreateTournament() {
 					{errors.year && (
 						<p className='text-[13px] text-red-lead'>{errors.year.message}</p>
 					)}
-				</div>
-
-				<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-					<div className='space-y-1.5'>
-						<Label htmlFor='start_date' className='text-[14px] font-semibold'>
-							{t('create_tournament_form.start_date')}
-						</Label>
-						<Input
-							id='start_date'
-							type='date'
-							className={
-								errors.start_date
-									? 'h-11 border-red-lead sm:h-10'
-									: 'h-11 sm:h-10'
-							}
-							{...register('start_date', {
-								required: t(
-									'create_tournament_form.validation.start_date_required'
-								),
-							})}
-						/>
-						{errors.start_date && (
-							<p className='text-[13px] text-red-lead'>
-								{errors.start_date.message}
-							</p>
-						)}
-					</div>
-
-					<div className='space-y-1.5'>
-						<Label htmlFor='end_date' className='text-[14px] font-semibold'>
-							{t('create_tournament_form.end_date')}
-						</Label>
-						<Input
-							id='end_date'
-							type='date'
-							className={
-								errors.end_date ? 'h-11 border-red-lead sm:h-10' : 'h-11 sm:h-10'
-							}
-							{...register('end_date', {
-								validate: value => {
-									if (value && startDate && value < startDate) {
-										return t(
-											'create_tournament_form.validation.end_date_after_start_date'
-										)
-									}
-									return true
-								},
-							})}
-						/>
-						{errors.end_date && (
-							<p className='text-[13px] text-red-lead'>
-								{errors.end_date.message}
-							</p>
-						)}
-					</div>
 				</div>
 
 				<div className='flex items-center gap-3 border-t border-rule pt-5'>

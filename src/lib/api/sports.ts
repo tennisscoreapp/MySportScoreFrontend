@@ -122,3 +122,8 @@ export function formatFromLegacy(
 export function displayName(firstName: string, lastName: string): string {
 	return [firstName.trim(), lastName.trim()].filter(Boolean).join(' ')
 }
+
+/** Converts dotted format codes (e.g. "tennis.bo3.v1") to next-intl safe keys ("tennis_bo3_v1"). */
+export function formatTranslationKey(format: string): string {
+	return format.replace(/\./g, '_')
+}

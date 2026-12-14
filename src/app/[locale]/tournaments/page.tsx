@@ -53,10 +53,17 @@ export default function Tournaments() {
 			{data && data.length > 0 ? (
 				<ul className='divide-y divide-rule border-y border-rule'>
 					{data.map(tournament => {
-						const start = formatDateDDMMYYYY(tournament.start_date)
+						const start = tournament.start_date
+							? formatDateDDMMYYYY(tournament.start_date)
+							: null
 						const end = tournament.end_date
 							? formatDateDDMMYYYY(tournament.end_date)
 							: null
+						const dateLabel = start
+							? end
+								? `${start} – ${end}`
+								: start
+							: String(tournament.year)
 
 						const metaParts: string[] = [tSports(`names.${tournament.sport}`)]
 						if (tournament.participant_kind === 'pairs') {
@@ -110,7 +117,7 @@ export default function Tournaments() {
 										</div>
 									</div>
 									<div className='ds-num shrink-0 pl-8 text-[14px] text-graphite sm:pl-0 sm:text-right'>
-										{end ? `${start} – ${end}` : start}
+										{dateLabel}
 									</div>
 								</Link>
 								<DsButton

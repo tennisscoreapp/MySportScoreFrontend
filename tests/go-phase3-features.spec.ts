@@ -31,9 +31,6 @@ test('Phase 3: merge groups into category, create playoff, fill from groups, and
 	await page.goto(`${e2eConfig.base}/en/tournaments/create`)
 	const tName = `Playoff E2E ${Date.now()}`
 	await page.locator('#name').fill(tName)
-	const year = new Date().getFullYear()
-	await page.locator('#start_date').fill(`${year}-10-01`)
-	await page.locator('#end_date').fill(`${year}-10-02`)
 	const created = page.waitForResponse(
 		r =>
 			r.request().method() === 'POST' && r.url().endsWith('/api/v2/tournaments')

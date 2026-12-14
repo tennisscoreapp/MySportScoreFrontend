@@ -4,8 +4,8 @@ export interface Tournament {
 	user_id: number
 	name: string
 	year: number
-	start_date: string
-	end_date: string
+	start_date: string | null
+	end_date: string | null
 	status: 'active' | 'completed' | 'cancelled'
 	created_at: string
 	public_token: string

@@ -2,7 +2,7 @@ import { GroupData } from './groupInterfaces'
 
 export interface PublicTournament {
 	name: string
-	start_date: string
+	start_date: string | null
 	end_date: string | null
 	groups: { id: number; name: string }[]
 }

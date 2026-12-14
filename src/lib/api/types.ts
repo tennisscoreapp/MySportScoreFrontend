@@ -141,7 +141,7 @@ export interface V2Tournament {
 	user_id: number
 	name: string
 	year: number
-	start_date: string
+	start_date: string | null
 	end_date: string | null
 	status: 'active' | 'completed' | 'cancelled'
 	sport: SportCode
@@ -243,38 +243,10 @@ export interface ClubPlayer {
 	phone?: string | null
 }
 
-export interface OldPairCandidate {
-	player_id: number
-	first_name: string
-	last_name: string
-	suggested_p1_first: string
-	suggested_p1_last: string
-	suggested_p2_first: string
-	suggested_p2_last: string
-	match_count: number
-	tournament_count: number
-}
-
-export interface PairConversionRecord {
-	id: number
-	original_player_id: number
-	original_name: string
-	player1_id: number
-	player2_id: number
-	team_id: number
-	pair_display_name: string
-	converted_at: string
-	undone_at?: string | null
-}
-
-export interface OldPairsOverview {
-	candidates: OldPairCandidate[]
-	conversions: PairConversionRecord[]
-}
-
 export interface V2PublicTournament {
 	name: string
-	start_date: string
+	year: number
+	start_date: string | null
 	end_date: string | null
 	sport: SportCode
 	format: FormatCode
@@ -383,7 +355,7 @@ export interface TournamentModel {
 	id: number
 	name: string
 	year: number
-	startDate: string
+	startDate: string | null
 	endDate: string | null
 	status: 'active' | 'completed' | 'cancelled'
 	sport: SportCode
@@ -396,7 +368,7 @@ export interface TournamentModel {
 
 export interface PublicTournamentModel {
 	name: string
-	startDate: string
+	startDate: string | null
 	endDate: string | null
 	groups: { id: number; name: string }[]
 }

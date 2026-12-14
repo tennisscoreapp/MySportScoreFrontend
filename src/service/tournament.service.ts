@@ -22,8 +22,8 @@ class TournamentService extends BaseService {
 		scoring_mode?: 'tennis' | 'legacy'
 		name: string
 		year: number
-		start_date: string
-		end_date: string
+		start_date?: string | null
+		end_date?: string | null
 	}): Promise<Tournament> {
 		return this.post<Tournament>('/api/v1/tournaments', tournament)
 	}

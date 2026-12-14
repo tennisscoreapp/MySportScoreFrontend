@@ -7,7 +7,6 @@ export const v2Keys = {
 	group: (id: string | number) => ['v2', 'group', String(id)] as const,
 	playoff: (id: string | number) => ['v2', 'playoff', String(id)] as const,
 	clubPlayers: (q: string) => ['v2', 'club-players', q] as const,
-	oldPairs: ['v2', 'old-pairs'] as const,
 	publicTournament: (token: string) =>
 		['publicTournament', 'v2', token] as const,
 	publicGroup: (token: string, id: string | number) =>
@@ -51,13 +50,6 @@ export function useClubPlayersQuery(search = '') {
 	return useQuery({
 		queryKey: v2Keys.clubPlayers(search),
 		queryFn: () => v2Service.listClubPlayers(search),
-	})
-}
-
-export function useOldPairsQuery() {
-	return useQuery({
-		queryKey: v2Keys.oldPairs,
-		queryFn: () => v2Service.listOldPairs(),
 	})
 }
 

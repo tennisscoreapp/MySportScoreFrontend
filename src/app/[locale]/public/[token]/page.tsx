@@ -20,8 +20,19 @@ export default function PublicTournamentPage() {
 	if (isLoading) return <TournamentSkeleton withActions={false} />
 	if (isError || !data) return <PublicUnavailable />
 
-	const start = formatDateDDMMYYYY(data.start_date)
+	const start = data.start_date ? formatDateDDMMYYYY(data.start_date) : null
 	const end = data.end_date ? formatDateDDMMYYYY(data.end_date) : null
+	const dateLabel = start
+		? end
+			? `${start} – ${end}`
+			: start
+		: data.year
+			? String(data.year)
+			: null
+	const subtitleParts = [
+		...(dateLabel ? [dateLabel] : []),
+		tSports(`names.${data.sport}`).toLowerCase(),
+	]
 
 	return (
 		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
@@ -33,8 +44,7 @@ export default function PublicTournamentPage() {
 					</h1>
 				</div>
 				<p className='ds-num mt-1.5 text-[15px] text-graphite'>
-					{end ? `${start} – ${end}` : start},{' '}
-					{tSports(`names.${data.sport}`).toLowerCase()}
+					{subtitleParts.join(', ')}
 				</p>
 			</div>
 

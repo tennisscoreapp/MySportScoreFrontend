@@ -42,9 +42,6 @@ for (const sportCase of [
 		await page
 			.locator('#name')
 			.fill(`Browser ${sportCase.label} ${Date.now()}`)
-		const year = new Date().getFullYear()
-		await page.locator('#start_date').fill(`${year}-09-23`)
-		await page.locator('#end_date').fill(`${year}-09-24`)
 		const created = page.waitForResponse(
 			r =>
 				r.request().method() === 'POST' &&

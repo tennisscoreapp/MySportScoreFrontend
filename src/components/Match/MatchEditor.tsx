@@ -4,7 +4,7 @@ import { CyrillicText, DsButton } from '@/components/ds'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useV2MatchMutations } from '@/hooks/mutations/useV2Mutations'
-import { FORMAT_META } from '@/lib/api/sports'
+import { FORMAT_META, formatTranslationKey } from '@/lib/api/sports'
 import {
 	MatchDecision,
 	MatchStatus,
@@ -229,7 +229,8 @@ export default function MatchEditor({
 				{t(openedMatch ? 'titleEdit' : 'titleAdd')}
 			</h1>
 			<p className='mb-6 text-[14px] text-graphite'>
-				{tSports(`names.${group.sport}`)} · {tSports(`formats.${group.format}`)}
+				{tSports(`names.${group.sport}`)} ·{' '}
+				{tSports(`formats.${formatTranslationKey(group.format)}`)}
 			</p>
 
 			{error && (

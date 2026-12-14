@@ -236,32 +236,3 @@ export function useV2PlayoffMutations(
 		}),
 	}
 }
-
-export function useOldPairsMutations() {
-	const qc = useQueryClient()
-	const invalidate = () => {
-		qc.invalidateQueries({ queryKey: v2Keys.oldPairs })
-		qc.invalidateQueries({ queryKey: ['v2', 'club-players'] })
-	}
-	return {
-		convert: useMutation({
-			mutationFn: (
-				items: {
-					original_player_id: number
-					player1_id?: number
-					player1_first: string
-					player1_last: string
-					player2_id?: number
-					player2_first: string
-					player2_last: string
-				}[]
-			) => v2Service.convertOldPairs(items),
-			onSuccess: invalidate,
-		}),
-		undo: useMutation({
-			mutationFn: (conversionId: number) =>
-				v2Service.undoPairConversion(conversionId),
-			onSuccess: invalidate,
-		}),
-	}
-}

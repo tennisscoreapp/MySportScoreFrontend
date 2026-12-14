@@ -2,8 +2,6 @@ import {
 	ClubPlayer,
 	MatchDecision,
 	MatchStatus,
-	OldPairsOverview,
-	PairConversionRecord,
 	ParticipantKind,
 	SlotSource,
 	SportCode,
@@ -24,7 +22,7 @@ import { BaseService } from './base.service'
 export interface V2CreateTournamentPayload {
 	name: string
 	year: number
-	start_date: string
+	start_date?: string | null
 	end_date?: string | null
 	sport: SportCode
 	participant_kind: ParticipantKind
@@ -204,7 +202,7 @@ class V2Service extends BaseService {
 		return this.delete<{ success: boolean }>(`/api/v2/matches/${matchId}`)
 	}
 
-	// Club Roster & Old-Pairs Conversion
+	// Club Roster
 	async listClubPlayers(query = ''): Promise<ClubPlayer[]> {
 		const suffix = query.trim()
 			? `?q=${encodeURIComponent(query.trim())}`
@@ -219,36 +217,6 @@ class V2Service extends BaseService {
 		phone?: string
 	}): Promise<ClubPlayer> {
 		return this.post<ClubPlayer>('/api/v2/club/players', payload)
-	}
-
-	async listOldPairs(): Promise<OldPairsOverview> {
-		return this.get<OldPairsOverview>('/api/v2/club/old-pairs')
-	}
-
-	async convertOldPairs(
-		items: {
-			original_player_id: number
-			player1_id?: number
-			player1_first: string
-			player1_last: string
-			player2_id?: number
-			player2_first: string
-			player2_last: string
-		}[]
-	): Promise<{ success: boolean; conversions: PairConversionRecord[] }> {
-		return this.post<{ success: boolean; conversions: PairConversionRecord[] }>(
-			'/api/v2/club/old-pairs/convert',
-			{ items }
-		)
-	}
-
-	async undoPairConversion(
-		conversionId: number
-	): Promise<{ success: boolean }> {
-		return this.post<{ success: boolean }>(
-			`/api/v2/club/old-pairs/${conversionId}/undo`,
-			{}
-		)
 	}
 
 	// Playoffs
