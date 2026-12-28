@@ -239,6 +239,11 @@
 			"games": "Геймы",
 			"diff": "±"
 		},
+		"table_size": {
+			"label": "Размер таблицы",
+			"normal": "Обычный размер",
+			"full": "Вся таблица"
+		},
 		"zone_legend_primary": "Места 1–{count} выходят дальше",
 		"zone_legend_secondary": "Места {from}–{to} — вторая зона",
 		"settings_panel": {

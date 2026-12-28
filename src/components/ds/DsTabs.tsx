@@ -41,7 +41,7 @@ export function DsTabs<T extends string>({
 						aria-selected={selected}
 						onClick={() => onChange(item.value)}
 						className={cn(
-							'relative -mb-px border-b-2 py-2.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt',
+							'relative border-b-2 py-2.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt',
 							selected
 								? 'border-cobalt text-ink'
 								: 'border-transparent text-graphite hover:text-ink'

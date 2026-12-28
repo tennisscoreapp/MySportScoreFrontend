@@ -5,6 +5,14 @@
 	width: 100%;
 }
 
+/* Page-wide by default, grows up to the full screen when the table needs it */
+.xt .xt-body {
+	width: fit-content;
+	min-width: min(100%, 1232px);
+	max-width: 100%;
+	margin-inline: auto;
+}
+
 .xt table {
 	border-collapse: separate;
 	border-spacing: 0;
@@ -38,13 +46,24 @@
 	text-align: left;
 }
 
+/* Place and name stay visible while the results scroll sideways */
 .xt .h-place,
 .xt .place {
+	position: sticky;
+	left: 0;
+	z-index: 2;
 	width: 44px;
 	min-width: 44px;
 	text-align: center;
 	border-left: 0;
 	background: var(--paper);
+}
+
+.xt .h-name,
+.xt .name {
+	position: sticky;
+	left: 44px;
+	z-index: 2;
 }
 
 .xt .name {
@@ -216,22 +235,33 @@
 	-webkit-overflow-scrolling: touch;
 }
 
-/* Narrow / phone container: one single horizontally scrollable table with sticky place + compact name */
+/* Whole-table mode when set details would be too small to read: match score only */
+@container (min-width: 720px) {
+	.xt[data-compact] td.c,
+	.xt[data-compact] .h-c {
+		width: 60px;
+		min-width: 60px;
+		height: 48px;
+	}
+	.xt[data-compact] .det {
+		display: none;
+	}
+	.xt[data-compact] td.diag .diag-label {
+		font-size: 10px;
+	}
+}
+
+/* Narrow / phone container: one single horizontally scrollable table with compact name */
 @container (max-width: 719px) {
 	.xt .h-place,
 	.xt .place {
-		position: sticky;
-		left: 0;
-		z-index: 2;
 		width: 34px;
 		min-width: 34px;
 		max-width: 34px;
 	}
 	.xt .h-name,
 	.xt .name {
-		position: sticky;
 		left: 34px;
-		z-index: 2;
 		width: 128px;
 		min-width: 128px;
 		max-width: 128px;

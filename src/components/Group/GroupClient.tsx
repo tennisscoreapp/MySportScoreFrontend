@@ -111,7 +111,7 @@ export default function GroupClient({
 			: undefined
 
 	return (
-		<div className='mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8'>
+		<div className='grid grid-cols-[minmax(0,1fr)_minmax(0,1232px)_minmax(0,1fr)] px-4 py-6 *:col-start-2 sm:px-6 sm:py-8'>
 			<nav
 				aria-label='Breadcrumb'
 				className='mb-3 flex items-center gap-2 text-[14px] text-graphite'
@@ -206,21 +206,23 @@ export default function GroupClient({
 			/>
 
 			{activeTab === 'crosstable' && (
-				<CrosstableA
-					entries={entries}
-					matches={matches}
-					standings={group.standings}
-					sport={group.sport}
-					format={group.format}
-					tournamentId={tournamentId}
-					groupId={groupId}
-					readOnly={readOnly}
-					primaryColor={primaryColor}
-					primaryWinners={settings.primary_winners}
-					secondaryColor={secondaryColor}
-					secondaryWinners={settings.secondary_winners}
-					clubLogoUrl={clubLogoUrl}
-				/>
+				<div className='col-span-full!'>
+					<CrosstableA
+						entries={entries}
+						matches={matches}
+						standings={group.standings}
+						sport={group.sport}
+						format={group.format}
+						tournamentId={tournamentId}
+						groupId={groupId}
+						readOnly={readOnly}
+						primaryColor={primaryColor}
+						primaryWinners={settings.primary_winners}
+						secondaryColor={secondaryColor}
+						secondaryWinners={settings.secondary_winners}
+						clubLogoUrl={clubLogoUrl}
+					/>
+				</div>
 			)}
 
 			{activeTab === 'matches' && (

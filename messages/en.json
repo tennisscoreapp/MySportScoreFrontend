@@ -228,6 +228,11 @@
 			"games": "Games",
 			"diff": "±"
 		},
+		"table_size": {
+			"label": "Table size",
+			"normal": "Normal size",
+			"full": "Whole table"
+		},
 		"zone_legend_primary": "Top {count} advance",
 		"zone_legend_secondary": "Places {from}–{to} secondary zone",
 		"settings_panel": {
